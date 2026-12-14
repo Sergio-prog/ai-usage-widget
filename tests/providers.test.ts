@@ -1,0 +1,91 @@
+import { describe, expect, test } from "bun:test";
+import { parseClaudeUsage, parseSavedUsage } from "../src/providers/claude";
+import { parseCodexUsage, tokenExpiry } from "../src/providers/codex";
+import { parseRetryAfter } from "../src/providers/http";
+import { parseOpenCodeGoUsage } from "../src/providers/opencode-go";
+import claudeUsage from "./fixtures/claude-usage.json";
+import codexUsage from "./fixtures/codex-usage.json";
+import openCodeUsage from "./fixtures/opencode-go-usage.json";
+
+const NOW = Date.parse("2026-01-15T12:00:00Z");
+
+describe("Codex", () => {
+  test("reads each window by its length", () => {
+    const { plan, windows } = parseCodexUsage(codexUsage, NOW);
+    expect(plan).toBe("plus");
+    expect(windows.map(({ id, usedPercent }) => [id, usedPercent])).toEqual([
+      ["5h", 12],
+      ["wk", 52],
+      ["Spark-5h", 5],
+    ]);
+    expect(windows[0]?.resetsAt).toBe(Date.parse("2026-01-15T14:00:00Z"));
+  });
+
+  test("labels a weekly-only plan as weekly and puts 5h first when the slots are swapped", () => {
+    const { primary_window: fiveHour, secondary_window: weekly } = codexUsage.rate_limit;
+    const weeklyOnly = { rate_limit: { primary_window: weekly, secondary_window: null } };
+    const swapped = { rate_limit: { primary_window: weekly, secondary_window: fiveHour } };
+    expect(parseCodexUsage(weeklyOnly, NOW).windows.map(({ label }) => label)).toEqual(["wk"]);
+    expect(parseCodexUsage(swapped, NOW).windows.map(({ label }) => label)).toEqual(["5h", "wk"]);
+  });
+
+  test("refuses a payload without limits", () => {
+    expect(() => parseCodexUsage({ rate_limit: null }, NOW)).toThrow("no limits");
+    expect(() => parseCodexUsage(null, NOW)).toThrow("no limits");
+  });
+
+  test("reads the token expiry without trusting malformed tokens", () => {
+    const claims = Buffer.from(JSON.stringify({ exp: 1768485600 })).toString("base64url");
+    expect(tokenExpiry(`header.${claims}.signature`)).toBe(1768485600000);
+    expect(tokenExpiry("opaque")).toBe(Infinity);
+  });
+});
+
+describe("Claude", () => {
+  test("reads the shared limits and the per-model weekly limit once each", () => {
+    const { windows } = parseClaudeUsage(claudeUsage, NOW);
+    expect(windows.map(({ id, usedPercent }) => [id, usedPercent])).toEqual([
+      ["5h", 34],
+      ["wk", 61],
+      ["Fable-wk", 80],
+    ]);
+    expect(windows[2]?.name).toBe("Fable weekly limit");
+  });
+
+  test("keeps a session that hasn't started without a reset time", () => {
+    const { windows } = parseClaudeUsage({ five_hour: { utilization: 0, resets_at: null } }, NOW);
+    expect(windows).toHaveLength(1);
+    expect(windows[0]?.resetsAt).toBeUndefined();
+  });
+
+  test("never turns a missing percentage into zero", () => {
+    const { windows } = parseClaudeUsage({ ...claudeUsage, five_hour: { utilization: null } }, NOW);
+    expect(windows.map(({ id }) => id)).toEqual(["wk", "Fable-wk"]);
+  });
+
+  test("uses saved limits only for the signed-in account", () => {
+    const cachedUsageUtilization = { fetchedAtMs: NOW, accountUuid: "account-a", utilization: claudeUsage };
+    const signedIn = (accountUuid: string) => ({
+      oauthAccount: { accountUuid, organizationType: "claude_max" },
+      cachedUsageUtilization,
+    });
+    expect(parseSavedUsage(signedIn("account-a"))).toMatchObject({ plan: "max", takenAt: NOW });
+    expect(parseSavedUsage(signedIn("account-b"))).toBeUndefined();
+  });
+});
+
+test("OpenCode Go reads percentages as whole percents", () => {
+  const { windows } = parseOpenCodeGoUsage(openCodeUsage, NOW);
+  expect(windows.map(({ id, usedPercent }) => [id, usedPercent])).toEqual([
+    ["5h", 1],
+    ["wk", 20],
+    ["mo", 95],
+  ]);
+});
+
+test("Retry-After accepts seconds and dates", () => {
+  expect(parseRetryAfter("120", NOW)).toBe(NOW + 120_000);
+  expect(parseRetryAfter("Thu, 15 Jan 2026 13:00:00 GMT", NOW)).toBe(NOW + 3_600_000);
+  expect(parseRetryAfter(null, NOW)).toBeUndefined();
+  expect(parseRetryAfter("soon", NOW)).toBeUndefined();
+});

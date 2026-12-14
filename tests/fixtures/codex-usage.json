@@ -1,0 +1,19 @@
+{
+  "user_id": "user-example",
+  "plan_type": "plus",
+  "rate_limit": {
+    "allowed": true,
+    "limit_reached": false,
+    "primary_window": { "used_percent": 12, "limit_window_seconds": 18000, "reset_at": 1768485600 },
+    "secondary_window": { "used_percent": 52, "limit_window_seconds": 604800, "reset_at": 1768899600 }
+  },
+  "additional_rate_limits": [
+    {
+      "limit_name": "Spark",
+      "rate_limit": {
+        "primary_window": { "used_percent": 5, "limit_window_seconds": 18000, "reset_at": 1768485600 },
+        "secondary_window": null
+      }
+    }
+  ]
+}

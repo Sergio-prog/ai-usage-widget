@@ -1,0 +1,15 @@
+{
+  "five_hour": { "utilization": 34, "resets_at": "2026-01-15T14:00:00.500000+00:00" },
+  "seven_day": { "utilization": 61, "resets_at": "2026-01-20T09:00:00+00:00" },
+  "seven_day_opus": null,
+  "limits": [
+    { "kind": "session", "percent": 34, "resets_at": "2026-01-15T14:00:00+00:00", "scope": null },
+    { "kind": "weekly_all", "percent": 61, "resets_at": "2026-01-20T09:00:00+00:00", "scope": null },
+    {
+      "kind": "weekly_scoped",
+      "percent": 80,
+      "resets_at": "2026-01-20T09:00:00+00:00",
+      "scope": { "model": { "id": null, "display_name": "Fable" }, "surface": null }
+    }
+  ]
+}

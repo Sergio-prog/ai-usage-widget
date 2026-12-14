@@ -1,0 +1,86 @@
+{
+  "$schema": "https://www.raycast.com/schemas/extension.json",
+  "name": "ai-usage",
+  "title": "AI Usage",
+  "description": "See how much of your AI subscriptions you have used and when the limits reset.",
+  "icon": "icon.png",
+  "author": "sergio-prog",
+  "license": "MIT",
+  "private": true,
+  "platforms": ["macOS"],
+  "categories": ["Developer Tools", "Productivity"],
+  "commands": [
+    {
+      "name": "ai-usage",
+      "title": "AI Usage",
+      "subtitle": "AI Usage",
+      "description": "List every limit of your AI subscriptions with its reset time.",
+      "keywords": ["claude", "codex", "opencode", "limits", "quota", "subscription"],
+      "mode": "view"
+    }
+  ],
+  "widgets": [
+    {
+      "name": "ai-usage",
+      "title": "AI Usage",
+      "description": "5-hour and weekly limits of your AI subscriptions, most consumed first.",
+      "interval": "15m"
+    }
+  ],
+  "preferences": [
+    {
+      "name": "codex",
+      "type": "checkbox",
+      "title": "Providers",
+      "label": "Codex",
+      "description": "Uses the Codex CLI sign-in in ~/.codex/auth.json.",
+      "required": false,
+      "default": true
+    },
+    {
+      "name": "claude",
+      "type": "checkbox",
+      "label": "Claude",
+      "description": "Uses the limits Claude Code saves in ~/.claude.json.",
+      "required": false,
+      "default": true
+    },
+    {
+      "name": "opencodeGo",
+      "type": "checkbox",
+      "label": "OpenCode Go",
+      "description": "Uses the OpenCode Go key in ~/.local/share/opencode/auth.json.",
+      "required": false,
+      "default": false
+    },
+    {
+      "name": "claudeLive",
+      "type": "checkbox",
+      "title": "Claude",
+      "label": "Ask Anthropic when the saved limits are old",
+      "description": "Reads Claude Code's sign-in from the macOS Keychain with /usr/bin/security. Turn it off to use only the limits saved by Claude Code.",
+      "required": false,
+      "default": true
+    }
+  ],
+  "packageManager": "bun@1.4.2",
+  "scripts": {
+    "build": "tsc --noEmit && ray build -e dist -o dist --exit-on-error",
+    "install-local": "ray build -e dev --exit-on-error",
+    "test": "bun test tests",
+    "typecheck": "tsc --noEmit",
+    "format": "prettier --write src tests",
+    "icon": "rsvg-convert -w 512 -h 512 scripts/icon.svg -o assets/icon.png"
+  },
+  "dependencies": {
+    "@raycast/api": "2.16.1",
+    "@raycast/utils": "2.3.3"
+  },
+  "devDependencies": {
+    "@types/bun": "1.3.5",
+    "@types/node": "22.20.8",
+    "@types/react": "19.3.3",
+    "prettier": "3.10.2",
+    "typescript": "5.9.3"
+  }
+}
