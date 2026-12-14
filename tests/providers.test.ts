@@ -1,8 +1,9 @@
 import { describe, expect, test } from "bun:test";
 import { parseClaudeUsage, parseSavedUsage } from "../src/providers/claude";
 import { parseCodexUsage, tokenExpiry } from "../src/providers/codex";
-import { parseRetryAfter } from "../src/providers/http";
+import { parseAnswer, parseRetryAfter } from "../src/providers/http";
 import { parseOpenCodeGoUsage } from "../src/providers/opencode-go";
+import type { UsageError } from "../src/usage";
 import claudeUsage from "./fixtures/claude-usage.json";
 import codexUsage from "./fixtures/codex-usage.json";
 import openCodeUsage from "./fixtures/opencode-go-usage.json";
@@ -86,6 +87,26 @@ test("OpenCode Go reads percentages as whole percents", () => {
 test("Retry-After accepts seconds and dates", () => {
   expect(parseRetryAfter("120", NOW)).toBe(NOW + 120_000);
   expect(parseRetryAfter("Thu, 15 Jan 2026 13:00:00 GMT", NOW)).toBe(NOW + 3_600_000);
-  expect(parseRetryAfter(null, NOW)).toBeUndefined();
+  expect(parseRetryAfter(undefined, NOW)).toBeUndefined();
   expect(parseRetryAfter("soon", NOW)).toBeUndefined();
+});
+
+test("turns HTTP answers into known problems", () => {
+  const kindOf = (status: number, body = "") => {
+    try {
+      parseAnswer({ status, body, retryAfter: "60" }, NOW);
+      return "ok";
+    } catch (error) {
+      return (error as UsageError).kind;
+    }
+  };
+  expect(parseAnswer({ status: 200, body: '{"a":1}' }, NOW)).toEqual({ a: 1 });
+  expect([401, 403, 429, 302, 500].map((status) => kindOf(status))).toEqual([
+    "rejected",
+    "rejected",
+    "rateLimited",
+    "failed",
+    "failed",
+  ]);
+  expect(kindOf(200, "<html>")).toBe("failed");
 });

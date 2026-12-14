@@ -1,26 +1,37 @@
+import { get } from "node:https";
+import type { IncomingMessage } from "node:http";
 import { UsageError } from "../usage";
 
 const TIMEOUT = 10_000;
+const USER_AGENT = "raycast-ai-usage";
+
+type Answer = { status: number; body: string; retryAfter?: string };
 
 export async function getJson(
   url: string,
   headers: Record<string, string>,
   signal: AbortSignal,
 ): Promise<unknown> {
-  const response = await request(url, headers, signal);
-  if (response.ok) return readJson(response);
-  await response.body?.cancel();
-  if (response.status === 401 || response.status === 403) {
-    throw new UsageError("rejected", "The provider rejected the saved sign-in. Sign in again");
-  }
-  if (response.status === 429) {
-    const retryAt = parseRetryAfter(response.headers.get("retry-after"), Date.now());
-    throw new UsageError("rateLimited", "The provider is rate limiting usage checks", { retryAt });
-  }
-  throw new UsageError("failed", `The provider answered with HTTP ${response.status}`);
+  return parseAnswer(await request(url, headers, signal), Date.now());
 }
 
-export function parseRetryAfter(value: string | null, now: number): number | undefined {
+export function parseAnswer({ status, body, retryAfter }: Answer, now: number): unknown {
+  if (status === 401 || status === 403) {
+    throw new UsageError("rejected", "The provider rejected the saved sign-in. Sign in again");
+  }
+  if (status === 429) {
+    const retryAt = parseRetryAfter(retryAfter, now);
+    throw new UsageError("rateLimited", "The provider is rate limiting usage checks", { retryAt });
+  }
+  if (status !== 200) throw new UsageError("failed", `The provider answered with HTTP ${status}`);
+  try {
+    return JSON.parse(body);
+  } catch {
+    throw new UsageError("failed", "The provider sent an unreadable answer");
+  }
+}
+
+export function parseRetryAfter(value: string | undefined, now: number): number | undefined {
   if (!value) return undefined;
   const seconds = Number(value);
   if (Number.isFinite(seconds)) return now + Math.max(0, seconds) * 1000;
@@ -28,22 +39,24 @@ export function parseRetryAfter(value: string | null, now: number): number | und
   return Number.isNaN(date) ? undefined : date;
 }
 
-async function request(url: string, headers: Record<string, string>, signal: AbortSignal): Promise<Response> {
+async function request(url: string, headers: Record<string, string>, signal: AbortSignal): Promise<Answer> {
   try {
-    return await fetch(url, {
-      headers: { Accept: "application/json", "User-Agent": "raycast-ai-usage", ...headers },
-      redirect: "error",
+    const response = await send(url, {
+      agent: false as const,
+      headers: { Accept: "application/json", "User-Agent": USER_AGENT, ...headers },
       signal: AbortSignal.any([signal, AbortSignal.timeout(TIMEOUT)]),
     });
+    response.setEncoding("utf8");
+    let body = "";
+    for await (const chunk of response) body += chunk;
+    return { status: response.statusCode ?? 0, body, retryAfter: response.headers["retry-after"] };
   } catch {
     throw new UsageError("offline", "Couldn't reach the provider");
   }
 }
 
-async function readJson(response: Response): Promise<unknown> {
-  try {
-    return await response.json();
-  } catch {
-    throw new UsageError("failed", "The provider sent an unreadable answer");
-  }
+function send(url: string, options: Parameters<typeof get>[1]): Promise<IncomingMessage> {
+  return new Promise((resolve, reject) => {
+    get(url, options, resolve).on("error", reject);
+  });
 }
