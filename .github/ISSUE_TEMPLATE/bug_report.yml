@@ -1,0 +1,24 @@
+name: Bug report
+description: A limit is missing, wrong or not updating
+labels: [bug]
+body:
+  - type: dropdown
+    id: provider
+    attributes:
+      label: Provider
+      options: [Codex, Claude, OpenCode Go, All of them]
+    validations:
+      required: true
+  - type: textarea
+    id: problem
+    attributes:
+      label: What happened?
+      description: Include what the widget shows and what the provider's usage page shows. Don't paste tokens or credential files.
+    validations:
+      required: true
+  - type: input
+    id: versions
+    attributes:
+      label: Raycast and macOS versions
+    validations:
+      required: true
