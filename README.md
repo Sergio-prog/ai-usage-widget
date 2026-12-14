@@ -19,10 +19,12 @@ Needs Bun and Raycast 2.16 or later on macOS.
 
 ```sh
 bun install --frozen-lockfile
-bun run install-local
+bun run dev
 ```
 
-Then open Raycast, run **Manage Widgets** and add **AI Usage**. The **AI Usage** command lists every limit. Choose providers in the extension settings.
+Stop it with Control-C once the build finishes. Raycast only registers a new extension from `dev`; after that, `bun run install-local` is enough to update it.
+
+In Raycast, run **Manage Widgets** and add **AI Usage**. The **AI Usage** command lists every limit. Choose providers in the extension settings.
 
 ## Providers
 

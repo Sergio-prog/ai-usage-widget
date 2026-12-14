@@ -66,6 +66,7 @@
   "packageManager": "bun@1.4.2",
   "scripts": {
     "build": "tsc --noEmit && ray build -e dist -o dist --exit-on-error",
+    "dev": "ray develop",
     "install-local": "ray build -e dev --exit-on-error",
     "test": "bun test tests",
     "typecheck": "tsc --noEmit",
