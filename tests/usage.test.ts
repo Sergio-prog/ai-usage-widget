@@ -1,6 +1,8 @@
 import { describe, expect, test } from "bun:test";
-import { describeRow } from "../src/display";
+import { textBar } from "../src/bar";
+import { describeUsage, type DisplayOptions, type LimitSelection } from "../src/display";
 import { describeReset, formatClock, formatDuration, formatPercent } from "../src/format";
+import { PROVIDERS } from "../src/providers";
 import { byMostConsumed, MINUTE, type LimitWindow, type Snapshot } from "../src/usage";
 
 const NOW = Date.parse("2026-01-15T12:00:00Z");
@@ -60,39 +62,69 @@ describe("ordering", () => {
   });
 });
 
-describe("row", () => {
-  test("shows both limits and when the tightest one resets", () => {
-    const row = describeRow("Codex", snapshot([limit("5h", 12, HOUR), limit("wk", 92, 117 * HOUR)]), NOW);
-    expect(row.subtitle).toBe("↻ 4d 21h");
-    expect(row.cells.map(({ text, severity }) => [text, severity])).toEqual([
-      ["5h 12%", "normal"],
-      ["wk 92%", "critical"],
+describe("view", () => {
+  const provider = PROVIDERS[0]!;
+  const view = (value: Snapshot, options: Partial<DisplayOptions> = {}) =>
+    describeUsage(provider, value, { now: NOW, amount: "used", limits: "all", ...options });
+  const both = snapshot([limit("5h", 12, HOUR), limit("wk", 92, 117 * HOUR)]);
+
+  test("shows both limits with their resets and severity", () => {
+    const result = view(both);
+    expect(
+      result.limits.map(({ label, percent, reset, severity }) => [label, percent, reset, severity]),
+    ).toEqual([
+      ["5h", "12%", "1h", "normal"],
+      ["wk", "92%", "4d 21h", "critical"],
     ]);
-    expect(row.notice).toBeUndefined();
+    expect(result.nextReset).toBe("4d 21h");
+    expect(result.notice).toBeUndefined();
+  });
+
+  test("shows what is left without changing the severity", () => {
+    const result = view(both, { amount: "left" });
+    expect(result.limits.map(({ percent, fraction, severity }) => [percent, fraction, severity])).toEqual([
+      ["88%", 0.88, "normal"],
+      ["8%", 0.08, "critical"],
+    ]);
+    expect(result.summary).toContain("8% left");
+  });
+
+  test("selects the limits to show", () => {
+    const value = snapshot([limit("5h", 12, HOUR), limit("wk", 52, HOUR), limit("wk", 3, HOUR, "Fable")]);
+    const labels = (limits: LimitSelection) => view(value, { limits }).limits.map(({ label }) => label);
+    expect(labels("all")).toEqual(["5h", "wk"]);
+    expect(labels("fullest")).toEqual(["wk"]);
+    expect(labels("every")).toEqual(["5h", "wk", "Fable"]);
   });
 
   test("drops the number once a limit has reset", () => {
-    const row = describeRow("Codex", snapshot([limit("5h", 88, -MINUTE)]), NOW);
-    expect(row.cells[0]?.text).toBe("5h –");
-    expect(row.summary).not.toContain("88");
+    const result = view(snapshot([limit("5h", 88, -MINUTE)]));
+    expect(result.limits[0]).toMatchObject({ percent: undefined, fraction: undefined, reset: "reset" });
+    expect(result.summary).not.toContain("88");
   });
 
   test("marks a kept reading with its problem and age", () => {
     const problem = { kind: "rateLimited", message: "Rate limited" } as const;
-    const row = describeRow("Codex", snapshot([limit("5h", 95, 5 * HOUR)], { problem }), NOW + 2 * HOUR);
-    expect(row.notice).toBe("Rate limited. Updated 2h ago");
-    expect(row.cells[0]?.severity).toBe("normal");
+    const result = view(snapshot([limit("5h", 95, 5 * HOUR)], { problem }), { now: NOW + 2 * HOUR });
+    expect(result.notice).toBe("Rate limited. Updated 2h ago");
+    expect(result.limits[0]?.tooltip).toContain("Rate limited");
   });
 
   test("marks an old reading even without a problem", () => {
-    expect(describeRow("Claude", snapshot([limit("wk", 5, 90 * HOUR)]), NOW + HOUR).notice).toBe(
-      "Updated 1h ago",
-    );
+    expect(view(snapshot([limit("wk", 5, 90 * HOUR)]), { now: NOW + HOUR }).notice).toBe("Updated 1h ago");
   });
 
   test("shows no number when signed out", () => {
-    expect(describeRow("Claude", signedOut, NOW)).toMatchObject({ subtitle: "Signed out", cells: [] });
+    expect(view(signedOut)).toMatchObject({ status: "Signed out", limits: [] });
   });
+});
+
+test("bars show any use, but only fill up at the limit", () => {
+  expect(textBar(0)).toBe("▱▱▱▱▱▱▱▱");
+  expect(textBar(0.01)).toBe("▰▱▱▱▱▱▱▱");
+  expect(textBar(0.54)).toBe("▰▰▰▰▱▱▱▱");
+  expect(textBar(0.99)).toBe("▰▰▰▰▰▰▰▱");
+  expect(textBar(1)).toBe("▰▰▰▰▰▰▰▰");
 });
 
 test("durations and percentages stay short and never round up to full", () => {

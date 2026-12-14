@@ -7,15 +7,27 @@
   "author": "sergio-prog",
   "license": "MIT",
   "private": true,
-  "platforms": ["macOS"],
-  "categories": ["Developer Tools", "Productivity"],
+  "platforms": [
+    "macOS"
+  ],
+  "categories": [
+    "Developer Tools",
+    "Productivity"
+  ],
   "commands": [
     {
       "name": "ai-usage",
       "title": "AI Usage",
       "subtitle": "AI Usage",
       "description": "List every limit of your AI subscriptions with its reset time.",
-      "keywords": ["claude", "codex", "opencode", "limits", "quota", "subscription"],
+      "keywords": [
+        "claude",
+        "codex",
+        "opencode",
+        "limits",
+        "quota",
+        "subscription"
+      ],
       "mode": "view"
     }
   ],
@@ -23,11 +35,79 @@
     {
       "name": "ai-usage",
       "title": "AI Usage",
-      "description": "5-hour and weekly limits of your AI subscriptions, most consumed first.",
-      "interval": "15m"
+      "description": "See how much of each AI subscription is used and when its limits reset, most consumed first.",
+      "interval": "1h",
+      "preferences": [
+        {
+          "name": "style",
+          "type": "dropdown",
+          "title": "Style",
+          "description": "How the limits are drawn.",
+          "required": false,
+          "default": "rings",
+          "data": [
+            {
+              "title": "Rings",
+              "value": "rings"
+            },
+            {
+              "title": "Dials",
+              "value": "dials"
+            },
+            {
+              "title": "Bars",
+              "value": "bars"
+            },
+            {
+              "title": "List",
+              "value": "list"
+            },
+            {
+              "title": "Compact",
+              "value": "compact"
+            }
+          ]
+        },
+        {
+          "name": "limits",
+          "type": "dropdown",
+          "title": "Limits",
+          "description": "Which limits each subscription shows.",
+          "required": false,
+          "default": "all",
+          "data": [
+            {
+              "title": "5-hour and Weekly",
+              "value": "all"
+            },
+            {
+              "title": "Fullest Limit Only",
+              "value": "fullest"
+            }
+          ]
+        }
+      ]
     }
   ],
   "preferences": [
+    {
+      "name": "amount",
+      "type": "dropdown",
+      "title": "Percentages",
+      "description": "Show how much of each limit is used or how much is left.",
+      "required": false,
+      "default": "used",
+      "data": [
+        {
+          "title": "Used",
+          "value": "used"
+        },
+        {
+          "title": "Left",
+          "value": "left"
+        }
+      ]
+    },
     {
       "name": "codex",
       "type": "checkbox",
@@ -71,7 +151,8 @@
     "test": "bun test tests",
     "typecheck": "tsc --noEmit",
     "format": "prettier --write src tests",
-    "icon": "rsvg-convert -w 512 -h 512 scripts/icon.svg -o assets/icon.png"
+    "icon": "rsvg-convert -w 512 -h 512 scripts/icon.svg -o assets/icon.png",
+    "format:check": "prettier --check src tests"
   },
   "dependencies": {
     "@raycast/api": "2.16.1",

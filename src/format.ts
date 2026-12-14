@@ -1,11 +1,17 @@
 import { hasReset, MINUTE, type LimitWindow } from "./usage";
 
+export type Amount = "used" | "left";
+
 const HOUR = 60 * MINUTE;
 const DAY = 24 * HOUR;
 
-export function formatPercent(usedPercent: number): string {
-  if (usedPercent > 0 && usedPercent < 1) return "<1%";
-  return `${Math.floor(usedPercent)}%`;
+export function measure(window: LimitWindow, amount: Amount): number {
+  return amount === "used" ? window.usedPercent : Math.max(0, 100 - window.usedPercent);
+}
+
+export function formatPercent(percent: number): string {
+  if (percent > 0 && percent < 1) return "<1%";
+  return `${Math.floor(percent)}%`;
 }
 
 export function formatDuration(milliseconds: number): string {
@@ -36,8 +42,8 @@ export function describeReset(window: LimitWindow, now: number): string {
   return `resets in ${formatDuration(window.resetsAt - now)} (${formatClock(window.resetsAt, now)})`;
 }
 
-export function describeWindow(window: LimitWindow, now: number): string {
+export function describeWindow(window: LimitWindow, now: number, amount: Amount): string {
   const reset = describeReset(window, now);
   if (hasReset(window, now)) return `${window.name}: ${reset}, new reading pending`;
-  return `${window.name}: ${formatPercent(window.usedPercent)} used, ${reset}`;
+  return `${window.name}: ${formatPercent(measure(window, amount))} ${amount}, ${reset}`;
 }

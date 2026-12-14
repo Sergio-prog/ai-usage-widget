@@ -1,10 +1,27 @@
-import { Action, ActionPanel, Color, Icon, LaunchType, Widget, launchCommand } from "@raycast/api";
-import { SEVERITY_COLORS } from "../colors";
-import { describeRow, type Row } from "../display";
+import {
+  Action,
+  ActionPanel,
+  Icon,
+  LaunchType,
+  Widget,
+  getPreferenceValues,
+  launchCommand,
+  openExtensionPreferences,
+} from "@raycast/api";
+import { useState } from "react";
+import type { CardProps } from "../cards/card";
+import { CompactCard } from "../cards/compact-card";
+import { GaugesCard } from "../cards/gauges-card";
+import { LimitsCard } from "../cards/limits-card";
+import { describeUsage, type UsageView } from "../display";
 import { useUsage } from "../use-usage";
 
+type Style = Preferences.Widgets.AiUsage["style"];
+
 export default function AIUsageWidget() {
+  const [{ style, amount, limits }] = useState(() => getPreferenceValues<Preferences.Widgets.AiUsage>());
   const { entries, hasProviders, isLoading, now, refreshNow } = useUsage();
+
   const commonActions = (
     <>
       <Action
@@ -13,45 +30,45 @@ export default function AIUsageWidget() {
         onAction={() => launchCommand({ name: "ai-usage", type: LaunchType.UserInitiated })}
       />
       <Action title="Refresh" icon={Icon.ArrowClockwise} onAction={refreshNow} />
+      <Action title="Change Style and Providers" icon={Icon.Gear} onAction={openExtensionPreferences} />
     </>
   );
+  const actionsFor = ({ provider, summary }: UsageView) => (
+    <ActionPanel>
+      {commonActions}
+      <Action.OpenInBrowser title={`Open ${provider.name} Usage Page`} url={provider.usageUrl} />
+      <Action.CopyToClipboard title="Copy Limits" content={summary} />
+    </ActionPanel>
+  );
 
-  return (
-    <Widget.List layout="rows" isLoading={isLoading} actions={<ActionPanel>{commonActions}</ActionPanel>}>
+  return renderCard(style, {
+    usage: entries.map(({ provider, snapshot }) =>
+      describeUsage(provider, snapshot, { now, amount, limits }),
+    ),
+    amount,
+    isLoading,
+    actions: <ActionPanel>{commonActions}</ActionPanel>,
+    actionsFor,
+    emptyState: (
       <Widget.EmptyState
         title={hasProviders ? "No usage yet" : "No providers selected"}
         subtitle={hasProviders ? undefined : "Choose them in the extension settings"}
       />
-      {entries.map(({ provider, snapshot }) => {
-        const row = describeRow(provider.name, snapshot, now);
-        return (
-          <Widget.List.Item
-            key={provider.id}
-            id={provider.id}
-            icon={{ value: { source: provider.icon, tintColor: Color.PrimaryText }, tooltip: row.summary }}
-            title={provider.name}
-            subtitle={row.subtitle}
-            accessories={accessories(row)}
-            actions={
-              <ActionPanel>
-                {commonActions}
-                <Action.OpenInBrowser title={`Open ${provider.name} Usage Page`} url={provider.usageUrl} />
-                <Action.CopyToClipboard title="Copy Limits" content={row.summary} />
-              </ActionPanel>
-            }
-          />
-        );
-      })}
-    </Widget.List>
-  );
+    ),
+  });
 }
 
-function accessories({ cells, notice }: Row): Widget.Accessory[] {
-  const limits = cells.map((cell) => ({
-    text: { value: cell.text, color: SEVERITY_COLORS[cell.severity] },
-    tooltip: cell.tooltip,
-  }));
-  if (!notice) return limits;
-  const icon = cells.length > 0 ? Icon.Clock : Icon.ExclamationMark;
-  return [{ icon: { source: icon, tintColor: Color.SecondaryText }, tooltip: notice }, ...limits];
+function renderCard(style: Style, props: CardProps) {
+  switch (style) {
+    case "dials":
+      return <GaugesCard variant="dial" {...props} />;
+    case "bars":
+      return <LimitsCard showsBars {...props} />;
+    case "list":
+      return <LimitsCard showsBars={false} {...props} />;
+    case "compact":
+      return <CompactCard {...props} />;
+    default:
+      return <GaugesCard variant="ring" {...props} />;
+  }
 }
