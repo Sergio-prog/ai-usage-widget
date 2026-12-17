@@ -36,10 +36,17 @@ export function parseCopilotUsage(payload: unknown, now: number): Reading {
     const quota = user.quota_snapshots?.[key];
     if (!quota || quota.unlimited || !(Number(quota.entitlement) > 0)) return undefined;
     const usedPercent = 100 - Number(quota.percent_remaining);
-    return createWindow({ seconds: MONTH, usedPercent, resetsAt, label, name });
+    return createWindow({ seconds: monthLength(resetsAt), usedPercent, resetsAt, label, name });
   }).filter(isWindow);
   if (windows.length === 0) throw new UsageError("unsupported", "This Copilot plan has no monthly limits");
   return { plan: planName(user), windows, takenAt: now };
+}
+
+function monthLength(resetsAt: number | undefined): number {
+  if (resetsAt === undefined) return MONTH;
+  const reset = new Date(resetsAt);
+  const start = Date.UTC(reset.getUTCFullYear(), reset.getUTCMonth() - 1, reset.getUTCDate());
+  return (resetsAt - start) / 1000;
 }
 
 function planName({ access_type_sku, copilot_plan }: CopilotUser): string | undefined {

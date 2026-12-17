@@ -42,9 +42,14 @@ export async function updateLedger(ledger: Ledger, roots: SourceRoot[], since: n
       const state: FileState = resumes
         ? { ...known, rows: { ...known.rows }, cursor: known.cursor && { ...known.cursor } }
         : { source, size: 0, mtimeMs: 0, offset: 0, cursor: source === "codex" ? {} : undefined, rows: {} };
-      state.offset = await readMatchingLines(path, state.offset, MARKERS[source], (line) =>
+      const offset = await readMatchingLines(path, state.offset, MARKERS[source], (line) =>
         addLine(state, line),
-      ).catch(() => state.offset);
+      ).catch(() => undefined);
+      if (offset === undefined) {
+        if (known) files[path] = known;
+        continue;
+      }
+      state.offset = offset;
       state.size = info.size;
       state.mtimeMs = info.mtimeMs;
       state.rows = Object.fromEntries(Object.entries(state.rows).filter(([, [day]]) => day >= firstDay));

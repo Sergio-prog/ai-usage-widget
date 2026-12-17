@@ -28,6 +28,7 @@ describe("pace", () => {
     expect(describePace({ ...fiveHour(50, HOUR), seconds: undefined }, NOW)).toBeUndefined();
     expect(describePace(fiveHour(5, 4.9 * HOUR), NOW)).toBeUndefined();
     expect(describePace(fiveHour(50, -MINUTE), NOW)).toBeUndefined();
+    expect(describePace(fiveHour(100, HOUR), NOW)).toBeUndefined();
   });
 });
 

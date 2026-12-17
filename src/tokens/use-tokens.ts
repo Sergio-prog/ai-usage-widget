@@ -24,11 +24,14 @@ export function useTokens() {
     setIsLoading(true);
     const path = join(environment.supportPath, "tokens-v1.json");
     const startedAt = Date.now();
-    const ledger = await updateLedger(await loadLedger(path), roots, startedAt - KEPT_DAYS * DAY);
-    await saveLedger(path, ledger).catch(() => undefined);
-    setEntries(ledgerEntries(ledger));
-    setNow(startedAt);
-    setIsLoading(false);
+    try {
+      const ledger = await updateLedger(await loadLedger(path), roots, startedAt - KEPT_DAYS * DAY);
+      await saveLedger(path, ledger).catch(() => undefined);
+      setEntries(ledgerEntries(ledger));
+      setNow(startedAt);
+    } finally {
+      setIsLoading(false);
+    }
   }, [roots]);
 
   useEffect(() => {

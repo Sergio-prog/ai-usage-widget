@@ -5,7 +5,7 @@ import { join } from "node:path";
 import { formatTokens } from "../src/tokens/counts";
 import { EMPTY_LEDGER, ledgerEntries, updateLedger, type SourceRoot } from "../src/tokens/ledger";
 import { parseCodexLine, type CodexCursor } from "../src/tokens/parse";
-import { summarize } from "../src/tokens/summary";
+import { periodDays, summarize } from "../src/tokens/summary";
 
 const NOW = Date.parse("2026-01-15T12:00:00Z");
 const DAY = "2026-01-15";
@@ -125,4 +125,11 @@ test("formats token counts compactly", () => {
     "532M",
     "1.2B",
   ]);
+});
+
+test("lists each calendar day once across a daylight saving change", () => {
+  const days = periodDays("month", Date.parse("2026-11-03T23:30:00"));
+  expect(new Set(days).size).toBe(30);
+  expect(days.at(-1)).toBe("2026-11-03");
+  expect(days[0]).toBe("2026-10-05");
 });

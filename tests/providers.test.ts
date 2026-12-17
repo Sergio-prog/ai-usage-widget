@@ -20,6 +20,7 @@ describe("Copilot", () => {
       ["Premium", "Premium requests", 37.5],
     ]);
     expect(windows[0]?.resetsAt).toBe(Date.parse("2026-02-01T00:00:00Z"));
+    expect(windows[0]?.seconds).toBe(31 * 86_400);
   });
 
   test("shows the free plan's chat and completion quotas", () => {

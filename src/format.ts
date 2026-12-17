@@ -54,6 +54,7 @@ const PACE_TOLERANCE = 5;
 export function describePace(window: LimitWindow, now: number): string | undefined {
   const { resetsAt, seconds, usedPercent } = window;
   if (resetsAt === undefined || seconds === undefined || hasReset(window, now)) return undefined;
+  if (usedPercent >= 100) return undefined;
   const length = seconds * 1000;
   const elapsed = 1 - (resetsAt - now) / length;
   if (elapsed < MIN_PACE_ELAPSED || elapsed > 1) return undefined;

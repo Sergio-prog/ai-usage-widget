@@ -7,10 +7,12 @@ export type Total = { name: string; counts: TokenCounts; total: number };
 export type SourceSummary = { source: TokenSource; total: Total; models: Total[]; days: Total[] };
 
 const PERIOD_DAYS: Record<Period, number> = { today: 1, week: 7, month: 30 };
-const DAY = 86_400_000;
 
 export function periodDays(period: Period, now: number): string[] {
-  return Array.from({ length: PERIOD_DAYS[period] }, (_, index) => localDay(now - index * DAY)).reverse();
+  const today = new Date(now);
+  return Array.from({ length: PERIOD_DAYS[period] }, (_, index) =>
+    localDay(new Date(today.getFullYear(), today.getMonth(), today.getDate() - index, 12).getTime()),
+  ).reverse();
 }
 
 export function summarize(entries: TokenEntry[], days: string[]): SourceSummary[] {
