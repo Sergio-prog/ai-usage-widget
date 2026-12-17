@@ -1,6 +1,6 @@
 import { readdir, readFile, rename, stat, writeFile } from "node:fs/promises";
 import { join } from "node:path";
-import type { TokenCounts } from "./counts";
+import { addCounts, type TokenCounts } from "./counts";
 import { localDay, parseClaudeLine, parseCodexLine, type CodexCursor } from "./parse";
 import { readMatchingLines } from "./read-lines";
 
@@ -8,7 +8,15 @@ export type TokenSource = "claude" | "codex";
 export type SourceRoot = { source: TokenSource; directory: string };
 export type TokenEntry = { source: TokenSource; day: string; model: string; counts: TokenCounts };
 
-type Row = [day: string, model: string, input: number, output: number, cacheRead: number, cacheWrite: number];
+type Row = [
+  day: string,
+  model: string,
+  input: number,
+  output: number,
+  cacheRead: number,
+  cacheWrite: number,
+  cacheWriteLong: number,
+];
 type FileState = {
   source: TokenSource;
   size: number;
@@ -17,14 +25,14 @@ type FileState = {
   cursor?: CodexCursor;
   rows: Record<string, Row>;
 };
-export type Ledger = { version: 1; files: Record<string, FileState> };
+export type Ledger = { version: 2; files: Record<string, FileState> };
 
 const MARKERS: Record<TokenSource, string[]> = {
   claude: ['"usage":'],
   codex: ['"turn_context"', '"token_count"'],
 };
 
-export const EMPTY_LEDGER: Ledger = { version: 1, files: {} };
+export const EMPTY_LEDGER: Ledger = { version: 2, files: {} };
 
 export async function updateLedger(ledger: Ledger, roots: SourceRoot[], since: number): Promise<Ledger> {
   const firstDay = localDay(since);
@@ -56,19 +64,21 @@ export async function updateLedger(ledger: Ledger, roots: SourceRoot[], since: n
       files[path] = state;
     }
   }
-  return { version: 1, files };
+  return { version: 2, files };
 }
 
 export function ledgerEntries(ledger: Ledger): TokenEntry[] {
   const seen = new Set<string>();
   const entries: TokenEntry[] = [];
   for (const { source, rows } of Object.values(ledger.files)) {
-    for (const [key, [day, model, input, output, cacheRead, cacheWrite]] of Object.entries(rows)) {
+    for (const [key, [day, model, input, output, cacheRead, cacheWrite, cacheWriteLong]] of Object.entries(
+      rows,
+    )) {
       if (source === "claude") {
         if (seen.has(key)) continue;
         seen.add(key);
       }
-      entries.push({ source, day, model, counts: { input, output, cacheRead, cacheWrite } });
+      entries.push({ source, day, model, counts: { input, output, cacheRead, cacheWrite, cacheWriteLong } });
     }
   }
   return entries;
@@ -77,7 +87,7 @@ export function ledgerEntries(ledger: Ledger): TokenEntry[] {
 export async function loadLedger(path: string): Promise<Ledger> {
   try {
     const ledger = JSON.parse(await readFile(path, "utf8")) as Ledger;
-    return ledger.version === 1 ? ledger : EMPTY_LEDGER;
+    return ledger.version === 2 ? ledger : EMPTY_LEDGER;
   } catch {
     return EMPTY_LEDGER;
   }
@@ -98,17 +108,18 @@ function addLine(state: FileState, line: string): void {
   const row = parseCodexLine(line, (state.cursor ??= {}));
   if (!row) return;
   const key = `${row.day}|${row.model}`;
-  const [, , input = 0, output = 0, cacheRead = 0, cacheWrite = 0] = state.rows[key] ?? [];
-  state.rows[key] = toRow(row.day, row.model, {
-    input: input + row.counts.input,
-    output: output + row.counts.output,
-    cacheRead: cacheRead + row.counts.cacheRead,
-    cacheWrite: cacheWrite + row.counts.cacheWrite,
-  });
+  const [, , input = 0, output = 0, cacheRead = 0, cacheWrite = 0, cacheWriteLong = 0] =
+    state.rows[key] ?? [];
+  state.rows[key] = toRow(
+    row.day,
+    row.model,
+    addCounts({ input, output, cacheRead, cacheWrite, cacheWriteLong }, row.counts),
+  );
 }
 
-function toRow(day: string, model: string, { input, output, cacheRead, cacheWrite }: TokenCounts): Row {
-  return [day, model, input, output, cacheRead, cacheWrite];
+function toRow(day: string, model: string, counts: TokenCounts): Row {
+  const { input, output, cacheRead, cacheWrite, cacheWriteLong } = counts;
+  return [day, model, input, output, cacheRead, cacheWrite, cacheWriteLong];
 }
 
 async function listLogs(directory: string): Promise<string[]> {

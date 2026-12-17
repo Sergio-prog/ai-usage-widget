@@ -22,7 +22,7 @@ export function useTokens() {
 
   const scan = useCallback(async () => {
     setIsLoading(true);
-    const path = join(environment.supportPath, "tokens-v1.json");
+    const path = join(environment.supportPath, "tokens-v2.json");
     const startedAt = Date.now();
     try {
       const ledger = await updateLedger(await loadLedger(path), roots, startedAt - KEPT_DAYS * DAY);

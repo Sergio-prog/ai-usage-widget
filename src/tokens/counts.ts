@@ -1,6 +1,12 @@
-export type TokenCounts = { input: number; output: number; cacheRead: number; cacheWrite: number };
+export type TokenCounts = {
+  input: number;
+  output: number;
+  cacheRead: number;
+  cacheWrite: number;
+  cacheWriteLong: number;
+};
 
-export const NO_TOKENS: TokenCounts = { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 };
+export const NO_TOKENS: TokenCounts = { input: 0, output: 0, cacheRead: 0, cacheWrite: 0, cacheWriteLong: 0 };
 
 export function addCounts(a: TokenCounts, b: TokenCounts): TokenCounts {
   return {
@@ -8,6 +14,7 @@ export function addCounts(a: TokenCounts, b: TokenCounts): TokenCounts {
     output: a.output + b.output,
     cacheRead: a.cacheRead + b.cacheRead,
     cacheWrite: a.cacheWrite + b.cacheWrite,
+    cacheWriteLong: a.cacheWriteLong + b.cacheWriteLong,
   };
 }
 

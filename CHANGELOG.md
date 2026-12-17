@@ -6,6 +6,7 @@
 - Add GitHub Copilot, read with the GitHub CLI sign-in.
 - Add the Activity Rings and Provider Tiles styles, color schemes and auto-scroll.
 - Show each limit's pace and when it would run out at the current rate.
+- Estimate what the tokens would cost at API prices.
 
 ## 0.2.0 - 2026-12-14
 

@@ -32,7 +32,7 @@ Stop it with Control-C once the build finishes. In Raycast, run **Manage Widgets
 
 Hover a limit for its exact reset time and pace. The widget's actions refresh it, copy the limits, open the provider's usage page or open the **AI Usage** command, which lists every limit.
 
-**Token Usage** breaks tokens down by provider, model and day for today, 7 or 30 days. It counts what Claude Code and Codex log on this Mac, so use on claude.ai or chatgpt.com isn't included.
+**Token Usage** breaks tokens down by provider, model and day for today, 7 or 30 days, with what they would cost at API prices. It counts what Claude Code and Codex log on this Mac, so use on claude.ai or chatgpt.com isn't included.
 
 A per-model limit, such as Claude's weekly Fable limit, joins the widget at 75% used.
 
@@ -48,8 +48,9 @@ A per-model limit, such as Claude's weekly Fable limit, joins the widget at 75% 
 | Providers | Codex and Claude are on, Copilot and OpenCode Go are off |
 | Ask Anthropic when the saved limits are old | On. Turn it off to never read the Keychain |
 | Menu Bar Text | The fullest limit, the fullest of each provider, or the icon only |
+| Estimate API prices | On. Downloads LiteLLM's public price list once a day |
 
-Style, Limits and Auto-Scroll are in the widget's settings, Menu Bar Text in the menu bar command's, the rest in the extension's.
+Style, Limits and Auto-Scroll are in the widget's settings, Menu Bar Text and Estimate API prices in their commands', the rest in the extension's.
 
 Rings and dials show two limits on a third-width card and four from two-thirds width. Narrower cards page through the rest.
 
@@ -62,6 +63,7 @@ Rings and dials show two limits on a third-width card and four from two-thirds w
 | Copilot | `api.github.com`, with the GitHub CLI sign-in (`gh auth login`) |
 | OpenCode Go | `opencode.ai`, with the key in `~/.local/share/opencode/auth.json` |
 | Token counts | Claude Code's logs in `~/.claude/projects` and Codex's in `~/.codex/sessions`. Nothing is sent anywhere |
+| API prices | [LiteLLM's price list](https://github.com/BerriAI/litellm/blob/main/model_prices_and_context_window.json), downloaded by the Token Usage command at most once a day. Models without a price are left out and the total is marked with `+` |
 
 Credentials are only read, sent only to their own provider, and never stored, logged or renewed. When a sign-in expires, run that provider's CLI once.
 

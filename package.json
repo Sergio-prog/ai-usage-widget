@@ -43,7 +43,18 @@
         "codex",
         "stats"
       ],
-      "mode": "view"
+      "mode": "view",
+      "preferences": [
+        {
+          "name": "prices",
+          "type": "checkbox",
+          "title": "Prices",
+          "label": "Estimate API prices",
+          "description": "Downloads LiteLLM's public model price list from GitHub once a day. Nothing about you is sent.",
+          "required": false,
+          "default": true
+        }
+      ]
     },
     {
       "name": "menu-bar",

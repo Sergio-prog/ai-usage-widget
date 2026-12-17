@@ -23,7 +23,7 @@ Each limit has a pace: "19% ahead of pace, runs out in 2d 1h". You see the troub
 3/
 It also counts tokens from Claude Code and Codex logs on your Mac. 1.5 GB of logs, first scan 3.7 s, after that 10 ms.
 
-Last 7 days for me: [your Claude total] Claude tokens, [your Codex total] Codex. Most of it cache reads.
+Last 7 days for me: [your token total], which would be [your API-price estimate] at API prices. Most of it cache reads.
 
 4/
 Seven styles, provider or accent colors, auto-scroll for narrow cards, and a menu bar item.
@@ -65,5 +65,5 @@ Feedback welcome, especially on providers people want next.
 ## Hooks that tend to travel
 
 - The pace line ("runs out in 2d 1h") as a screenshot, cropped tight.
-- Your own 30-day token total compared with what it would cost at API prices. People share their own number. Add a cost estimate first, or skip this.
+- Your 30-day token total and what it would cost at API prices, next to what you pay for the subscription. People share their own number.
 - Before and after CPU numbers against CodexBar's CLI.

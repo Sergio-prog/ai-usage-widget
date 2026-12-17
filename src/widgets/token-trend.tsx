@@ -7,16 +7,20 @@ import {
   getPreferenceValues,
   launchCommand,
 } from "@raycast/api";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { formatTokens } from "../tokens/counts";
+import { describeCost } from "../tokens/prices";
 import { sourceColor, sourceName } from "../tokens/sources";
 import { periodDays, summarize } from "../tokens/summary";
+import { usePrices } from "../tokens/use-prices";
 import { useTokens } from "../tokens/use-tokens";
 
 export default function TokenTrendWidget() {
   const [{ days: period }] = useState(() => getPreferenceValues<Preferences.Widgets.TokenTrend>());
   const { entries, isLoading, now, hasSources, rescan } = useTokens();
-  const summaries = summarize(entries, periodDays(period, now));
+  const models = useMemo(() => [...new Set(entries.map(({ model }) => model))], [entries]);
+  const prices = usePrices(models, false);
+  const summaries = summarize(entries, periodDays(period, now), prices);
 
   const actions = (
     <ActionPanel>
@@ -46,7 +50,15 @@ export default function TokenTrendWidget() {
             title={sourceName(source)}
             accessories={[
               { text: `${formatTokens(today)} today`, tooltip: "Tokens used today, cache included" },
-              { text: formatTokens(total.total), tooltip: `Tokens over the last ${days.length} days` },
+              {
+                text: describeCost(total) ?? formatTokens(total.total),
+                tooltip: [
+                  `${formatTokens(total.total)} tokens over the last ${days.length} days`,
+                  describeCost(total) && `${describeCost(total)} at API prices`,
+                ]
+                  .filter(Boolean)
+                  .join("\n"),
+              },
             ]}
             color={sourceColor(source)}
             points={days.map(({ total: tokens }) => tokens)}

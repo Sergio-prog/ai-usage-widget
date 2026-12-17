@@ -16,6 +16,7 @@ type ClaudeLine = {
       output_tokens?: number;
       cache_read_input_tokens?: number;
       cache_creation_input_tokens?: number;
+      cache_creation?: { ephemeral_1h_input_tokens?: number };
     };
   };
 };
@@ -59,6 +60,7 @@ export function parseClaudeLine(line: string): ClaudeRow | undefined {
       output: count(usage.output_tokens),
       cacheRead: count(usage.cache_read_input_tokens),
       cacheWrite: count(usage.cache_creation_input_tokens),
+      cacheWriteLong: count(usage.cache_creation?.ephemeral_1h_input_tokens),
     },
   };
 }
@@ -93,6 +95,7 @@ function codexCounts(usage: CodexUsage): TokenCounts {
     output: count(usage.output_tokens),
     cacheRead: cached,
     cacheWrite: count(usage.cache_write_input_tokens),
+    cacheWriteLong: 0,
   };
 }
 
@@ -102,6 +105,7 @@ function difference(a: TokenCounts, b: TokenCounts): TokenCounts {
     output: a.output - b.output,
     cacheRead: a.cacheRead - b.cacheRead,
     cacheWrite: a.cacheWrite - b.cacheWrite,
+    cacheWriteLong: a.cacheWriteLong - b.cacheWriteLong,
   };
 }
 

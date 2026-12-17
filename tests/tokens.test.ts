@@ -5,6 +5,7 @@ import { join } from "node:path";
 import { formatTokens } from "../src/tokens/counts";
 import { EMPTY_LEDGER, ledgerEntries, updateLedger, type SourceRoot } from "../src/tokens/ledger";
 import { parseCodexLine, type CodexCursor } from "../src/tokens/parse";
+import { costOf, describeCost, pickPrices } from "../src/tokens/prices";
 import { periodDays, summarize } from "../src/tokens/summary";
 
 const NOW = Date.parse("2026-01-15T12:00:00Z");
@@ -63,9 +64,21 @@ describe("codex lines", () => {
     const cursor: CodexCursor = {};
     const rows = codexLines([100, 100, 300]).map((line) => parseCodexLine(line, cursor));
     expect(rows[0]).toBeUndefined();
-    expect(rows[1]?.counts).toEqual({ input: 50, output: 10, cacheRead: 50, cacheWrite: 0 });
+    expect(rows[1]?.counts).toEqual({
+      input: 50,
+      output: 10,
+      cacheRead: 50,
+      cacheWrite: 0,
+      cacheWriteLong: 0,
+    });
     expect(rows[2]).toBeUndefined();
-    expect(rows[3]?.counts).toEqual({ input: 100, output: 20, cacheRead: 100, cacheWrite: 0 });
+    expect(rows[3]?.counts).toEqual({
+      input: 100,
+      output: 20,
+      cacheRead: 100,
+      cacheWrite: 0,
+      cacheWriteLong: 0,
+    });
     expect(rows[3]?.model).toBe("gpt-test");
   });
 
@@ -73,7 +86,13 @@ describe("codex lines", () => {
     const cursor: CodexCursor = { model: "gpt-test" };
     const [, first, restarted] = codexLines([300, 40]).map((line) => parseCodexLine(line, cursor));
     expect(first?.counts.input).toBe(150);
-    expect(restarted?.counts).toEqual({ input: 20, output: 4, cacheRead: 20, cacheWrite: 0 });
+    expect(restarted?.counts).toEqual({
+      input: 20,
+      output: 4,
+      cacheRead: 20,
+      cacheWrite: 0,
+      cacheWriteLong: 0,
+    });
   });
 });
 
@@ -98,7 +117,13 @@ describe("ledger", () => {
     const summaries = summarize(ledgerEntries(first), [DAY]);
     const claude = summaries.find(({ source }) => source === "claude");
     const codex = summaries.find(({ source }) => source === "codex");
-    expect(claude?.total.counts).toEqual({ input: 20, output: 80, cacheRead: 200, cacheWrite: 10 });
+    expect(claude?.total.counts).toEqual({
+      input: 20,
+      output: 80,
+      cacheRead: 200,
+      cacheWrite: 10,
+      cacheWriteLong: 0,
+    });
     expect(codex?.total.total).toBe(330);
 
     appendFileSync(
@@ -132,4 +157,33 @@ test("lists each calendar day once across a daylight saving change", () => {
   expect(new Set(days).size).toBe(30);
   expect(days.at(-1)).toBe("2026-11-03");
   expect(days[0]).toBe("2026-10-05");
+});
+
+describe("prices", () => {
+  const list = pickPrices(
+    {
+      "model-a": {
+        input_cost_per_token: 1e-6,
+        output_cost_per_token: 1e-5,
+        cache_read_input_token_cost: 1e-7,
+        cache_creation_input_token_cost: 2e-6,
+        cache_creation_input_token_cost_above_1hr: 3e-6,
+      },
+      "model-b": { input_cost_per_token: 1e-6 },
+    },
+    ["model-a", "model-b", "model-c"],
+  );
+
+  test("prices each kind of token, one-hour cache writes at their own rate", () => {
+    const counts = { input: 1e6, output: 1e5, cacheRead: 1e7, cacheWrite: 3e5, cacheWriteLong: 1e5 };
+    expect(list["model-b"]).toBeNull();
+    expect(list["model-c"]).toBeNull();
+    expect(costOf(counts, list["model-a"]!)).toBeCloseTo(1 + 1 + 1 + 0.4 + 0.3);
+  });
+
+  test("marks totals that leave out models without a price", () => {
+    expect(describeCost({ cost: 12.345, unpriced: false })).toBe("≈ $12.35");
+    expect(describeCost({ cost: 1234.5, unpriced: true })).toBe("≈ $1,235+");
+    expect(describeCost({ cost: 0, unpriced: true })).toBeUndefined();
+  });
 });
