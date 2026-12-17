@@ -1,0 +1,16 @@
+name: Provider request
+description: Ask for another AI subscription to be shown
+labels: [provider]
+body:
+  - type: input
+    id: provider
+    attributes:
+      label: Provider and plan
+      placeholder: Gemini Code Assist, Pro
+    validations:
+      required: true
+  - type: textarea
+    id: source
+    attributes:
+      label: Where its limits can be read
+      description: A CLI that saves a sign-in on disk, a documented endpoint, or its usage page. Don't paste tokens or responses with account details.

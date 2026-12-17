@@ -6,7 +6,7 @@ body:
     id: provider
     attributes:
       label: Provider
-      options: [Codex, Claude, OpenCode Go, All of them]
+      options: [Codex, Claude, Copilot, OpenCode Go, Token Usage, All of them]
     validations:
       required: true
   - type: textarea

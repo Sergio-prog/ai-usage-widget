@@ -1,0 +1,5 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Security issue
+    url: https://github.com/Sergio-prog/ai-usage-widget/security/advisories/new
+    about: Report it privately instead of opening an issue.

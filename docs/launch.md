@@ -21,7 +21,7 @@ Codex, Claude and Copilot limits on the root search, fullest first, with reset t
 Each limit has a pace: "19% ahead of pace, runs out in 2d 1h". You see the trouble before the limit does.
 
 3/
-It also counts tokens from Claude Code and Codex logs on your Mac. 1.5 GB of logs, first scan 3.7 s, after that 10 ms.
+It also counts tokens from Claude Code and Codex logs on your Mac. 1.5 GB of logs: the first scan takes 4 s, after that 15 ms.
 
 Last 7 days for me: [your token total], which would be [your API-price estimate] at API prices. Most of it cache reads.
 
