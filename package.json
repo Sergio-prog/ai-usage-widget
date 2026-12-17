@@ -2,7 +2,7 @@
   "$schema": "https://www.raycast.com/schemas/extension.json",
   "name": "ai-usage",
   "title": "AI Usage",
-  "description": "See how much of your AI subscriptions you have used and when the limits reset.",
+  "description": "See how much of your AI subscriptions you have used, when the limits reset and how many tokens you spend.",
   "icon": "icon.png",
   "author": "sergio-prog",
   "license": "MIT",
@@ -26,7 +26,8 @@
         "opencode",
         "limits",
         "quota",
-        "subscription"
+        "subscription",
+        "copilot"
       ],
       "mode": "view"
     },

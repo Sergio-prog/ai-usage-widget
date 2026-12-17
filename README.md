@@ -3,14 +3,15 @@
 [![CI](https://github.com/Sergio-prog/ai-usage-widget/actions/workflows/ci.yml/badge.svg)](https://github.com/Sergio-prog/ai-usage-widget/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
-A Raycast widget that shows how much of your Codex, Claude and OpenCode Go subscriptions you have used, and when the limits reset.
+Raycast widgets and a menu bar item that show how much of your Codex, Claude, Copilot and OpenCode Go subscriptions you have used, when the limits reset, and how many tokens you spend each day.
 
-![The five widget styles: rings, dials, bars, list and compact](docs/styles.png)
+![Rings, activity rings, provider tiles, the token chart and the menu bar](docs/overview.png)
 
 <sub>Illustration with sample data.</sub>
 
 - The most consumed subscription comes first, with its 5-hour and weekly limits and the time until each resets.
-- Green turns orange at 75% used and red at 90%.
+- Each limit has a pace: whether you're ahead of an even spend, and when you'd run out at this rate.
+- **AI Tokens** charts the tokens Claude Code and Codex used each day, read from their logs on your Mac.
 - Old readings, failed refreshes and expired sign-ins are marked. The widget never guesses a number.
 - It's light: a refresh takes about 0.4 seconds, starts no CLI and spends no quota.
 
@@ -25,11 +26,13 @@ bun install --frozen-lockfile
 bun run dev
 ```
 
-Stop it with Control-C once the build finishes. In Raycast, run **Manage Widgets** and add **AI Usage**. To update later, pull and run `bun run install-local`.
+Stop it with Control-C once the build finishes. In Raycast, run **Manage Widgets** and add **AI Usage** or **AI Tokens**. Run **AI Usage in Menu Bar** once to pin it to the menu bar. To update later, pull and run `bun run install-local`.
 
 ## Use
 
-Hover a limit for its exact reset time. The widget's actions refresh it, copy the limits, open the provider's usage page or open the **AI Usage** command, which lists every limit.
+Hover a limit for its exact reset time and pace. The widget's actions refresh it, copy the limits, open the provider's usage page or open the **AI Usage** command, which lists every limit.
+
+**Token Usage** breaks tokens down by provider, model and day for today, 7 or 30 days. It counts what Claude Code and Codex log on this Mac, so use on claude.ai or chatgpt.com isn't included.
 
 A per-model limit, such as Claude's weekly Fable limit, joins the widget at 75% used.
 
@@ -37,13 +40,16 @@ A per-model limit, such as Claude's weekly Fable limit, joins the widget at 75% 
 
 | Setting | Options |
 | --- | --- |
-| Style | Rings, Dials, Bars, List, Compact |
+| Style | Rings, Dials, Activity Rings, Bars, List, Provider Tiles, Compact |
 | Limits | 5-hour and weekly, or only the fullest one |
+| Auto-Scroll | Off, or move the next limit into view every 5, 10 or 30 seconds |
+| Colors | Usage level (green, orange at 75%, red at 90%), provider, an accent color or monochrome. All but usage level still turn red at 90% |
 | Percentages | Used or left |
-| Providers | Codex and Claude are on, OpenCode Go is off |
+| Providers | Codex and Claude are on, Copilot and OpenCode Go are off |
 | Ask Anthropic when the saved limits are old | On. Turn it off to never read the Keychain |
+| Menu Bar Text | The fullest limit, the fullest of each provider, or the icon only |
 
-Style and Limits are in the widget's settings, the rest in the extension's.
+Style, Limits and Auto-Scroll are in the widget's settings, Menu Bar Text in the menu bar command's, the rest in the extension's.
 
 Rings and dials show two limits on a third-width card and four from two-thirds width. Narrower cards page through the rest.
 
@@ -53,11 +59,13 @@ Rings and dials show two limits on a third-width card and four from two-thirds w
 | --- | --- |
 | Codex | `chatgpt.com`, with the sign-in in `~/.codex/auth.json` |
 | Claude | The limits Claude Code saves in `~/.claude.json`. If they are over 5 minutes old, or you refresh by hand, `api.anthropic.com` with Claude Code's Keychain sign-in |
+| Copilot | `api.github.com`, with the GitHub CLI sign-in (`gh auth login`) |
 | OpenCode Go | `opencode.ai`, with the key in `~/.local/share/opencode/auth.json` |
+| Token counts | Claude Code's logs in `~/.claude/projects` and Codex's in `~/.codex/sessions`. Nothing is sent anywhere |
 
 Credentials are only read, sent only to their own provider, and never stored, logged or renewed. When a sign-in expires, run that provider's CLI once.
 
-Claude's sign-in is read with `/usr/bin/security`, the tool Claude Code saves it with, so macOS normally doesn't prompt. If the read fails, the widget waits six hours before trying again.
+Claude's and the GitHub CLI's sign-ins are read with `/usr/bin/security`, the tool each saves them with, so macOS normally doesn't prompt. If the read fails, the widget waits six hours before trying again.
 
 The providers don't document these endpoints and can change them.
 
@@ -76,12 +84,14 @@ It reads providers directly rather than through the CodexBar CLI, which starts a
 
 These are single runs. Its other Claude sources weren't measured because they can trigger Keychain prompts.
 
+Token counts are read incrementally. The first scan of 1.5 GB of logs took 3.7 s and 1.1 s of CPU; later scans read only the new lines and take about 10 ms. Messages that appear in several logs are counted once. The index keeps 31 days and is about 1 MB.
+
 ## Contributing
 
 See [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Credits
 
-[CodexBar](https://github.com/steipete/CodexBar) by Peter Steinberger showed how to read each provider and supplied the provider icons ([notices](THIRD_PARTY_NOTICES.txt)). The logos belong to their owners. This project isn't affiliated with Raycast, OpenAI, Anthropic or OpenCode.
+[CodexBar](https://github.com/steipete/CodexBar) by Peter Steinberger showed how to read each provider and supplied the provider icons ([notices](THIRD_PARTY_NOTICES.txt)). The logos belong to their owners. This project isn't affiliated with Raycast, OpenAI, Anthropic, GitHub or OpenCode.
 
 [MIT](LICENSE)
