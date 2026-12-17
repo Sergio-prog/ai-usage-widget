@@ -1,6 +1,7 @@
 import type { ProviderId, Reading } from "../usage";
 import { readClaude } from "./claude";
 import { readCodex } from "./codex";
+import { readCopilot } from "./copilot";
 import { readOpenCodeGo } from "./opencode-go";
 
 export type ReadOptions = { signal: AbortSignal; now: number; force: boolean; claudeLive: boolean };
@@ -30,6 +31,14 @@ export const PROVIDERS: Provider[] = [
     color: "#D97757",
     usageUrl: "https://claude.ai/settings/usage",
     read: readClaude,
+  },
+  {
+    id: "copilot",
+    name: "Copilot",
+    icon: "copilot.svg",
+    color: "#8957E5",
+    usageUrl: "https://github.com/settings/copilot/features",
+    read: readCopilot,
   },
   {
     id: "opencodeGo",

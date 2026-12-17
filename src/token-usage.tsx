@@ -1,6 +1,7 @@
 import { Action, ActionPanel, Color, Icon, List } from "@raycast/api";
 import { useCachedState } from "@raycast/utils";
 import { textBar } from "./bar";
+import { formatPercent } from "./format";
 import { describeCounts, formatTokens } from "./tokens/counts";
 import { sourceIcon, sourceName } from "./tokens/sources";
 import { periodDays, summarize, type Period, type SourceSummary } from "./tokens/summary";
@@ -62,7 +63,7 @@ export default function TokenUsageCommand() {
               subtitle={describeCounts(model.counts)}
               accessories={[
                 {
-                  text: `${Math.round((model.total / summary.total.total) * 100)}%`,
+                  text: formatPercent((model.total / summary.total.total) * 100),
                   tooltip: "Share of tokens",
                 },
                 { text: formatTokens(model.total) },

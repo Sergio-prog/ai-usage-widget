@@ -1,15 +1,12 @@
-import { execFile } from "node:child_process";
 import { hasReset, MINUTE, UsageError, type LimitWindow, type Reading } from "../usage";
 import { createWindow, FIVE_HOURS, isWindow, parseTimestamp, WEEK } from "../windows";
 import { readHomeJson } from "./files";
+import { readKeychainItem } from "./keychain";
 import { getJson } from "./http";
 import type { ReadOptions } from "./index";
 
 const USAGE_URL = "https://api.anthropic.com/api/oauth/usage";
 const KEYCHAIN_SERVICE = "Claude Code-credentials";
-const KEYCHAIN_TIMEOUT = 5_000;
-const KEYCHAIN_RETRY_DELAY = 360 * MINUTE;
-const ITEM_NOT_FOUND = 44;
 const SAVED_USAGE_LIFETIME = 5 * MINUTE;
 
 type ClaudeWindow = { utilization?: number | null; resets_at?: string | null } | null;
@@ -96,7 +93,13 @@ function planName(state: ClaudeState): string | undefined {
 }
 
 async function readAccessToken(now: number): Promise<string> {
-  const credentials = parseCredentials(await readKeychainItem(now));
+  const stored = await readKeychainItem({
+    service: KEYCHAIN_SERVICE,
+    owner: "Claude",
+    signIn: "Sign in with Claude Code",
+    now,
+  });
+  const credentials = parseCredentials(stored);
   if (!credentials?.accessToken) throw new UsageError("signedOut", "Sign in with Claude Code");
   if ((credentials.expiresAt ?? Infinity) <= now) {
     throw new UsageError("expired", "The Claude sign-in expired. Run Claude Code once to renew it");
@@ -110,18 +113,4 @@ function parseCredentials(text: string): ClaudeCredentials["claudeAiOauth"] {
   } catch {
     return undefined;
   }
-}
-
-function readKeychainItem(now: number): Promise<string> {
-  const args = ["find-generic-password", "-s", KEYCHAIN_SERVICE, "-w"];
-  return new Promise((resolve, reject) => {
-    execFile("/usr/bin/security", args, { timeout: KEYCHAIN_TIMEOUT }, (error, stdout) => {
-      if (!error) return resolve(stdout);
-      if (error.code === ITEM_NOT_FOUND) {
-        return reject(new UsageError("signedOut", "Sign in with Claude Code"));
-      }
-      const retryAt = now + KEYCHAIN_RETRY_DELAY;
-      reject(new UsageError("failed", "The Keychain didn't allow reading the Claude sign-in", { retryAt }));
-    });
-  });
 }

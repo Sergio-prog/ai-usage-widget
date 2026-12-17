@@ -1,4 +1,4 @@
-export type ProviderId = "codex" | "claude" | "opencodeGo";
+export type ProviderId = "codex" | "claude" | "copilot" | "opencodeGo";
 
 export type LimitWindow = {
   id: string;

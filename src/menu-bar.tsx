@@ -38,7 +38,7 @@ export default function MenuBarCommand() {
       {views.map((view) => (
         <MenuBarExtra.Section
           key={view.provider.id}
-          title={[view.provider.name, view.status ?? view.notice].filter(Boolean).join(" · ")}
+          title={[view.provider.name, view.plan, view.status ?? view.notice].filter(Boolean).join(" · ")}
         >
           {view.limits.map((limit) => (
             <MenuBarExtra.Item

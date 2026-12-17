@@ -270,6 +270,14 @@
       "default": true
     },
     {
+      "name": "copilot",
+      "type": "checkbox",
+      "label": "GitHub Copilot",
+      "description": "Uses the GitHub CLI sign-in, read from the macOS Keychain with /usr/bin/security.",
+      "required": false,
+      "default": false
+    },
+    {
       "name": "opencodeGo",
       "type": "checkbox",
       "label": "OpenCode Go",

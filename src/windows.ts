@@ -13,16 +13,24 @@ export const FIVE_HOURS = 5 * HOUR;
 export const WEEK = 7 * DAY;
 export const MONTH = 30 * DAY;
 
-type WindowInput = { seconds: number; usedPercent: unknown; resetsAt?: number; scope?: string };
+type WindowInput = {
+  seconds: number;
+  usedPercent: unknown;
+  resetsAt?: number;
+  scope?: string;
+  label?: string;
+  name?: string;
+};
 
 export function createWindow({
   seconds,
   usedPercent,
   resetsAt,
   scope,
+  ...names
 }: WindowInput): LimitWindow | undefined {
   if (typeof usedPercent !== "number" || !Number.isFinite(usedPercent) || seconds <= 0) return undefined;
-  const { label, name } = KNOWN_WINDOWS[seconds] ?? describeLength(seconds);
+  const { label, name } = { ...(KNOWN_WINDOWS[seconds] ?? describeLength(seconds)), ...names };
   return {
     id: [scope, label].filter(Boolean).join("-"),
     label,

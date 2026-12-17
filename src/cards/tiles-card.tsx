@@ -20,12 +20,13 @@ export function TilesCard({
         value: { source: view.provider.icon, tintColor: Color.PrimaryText },
         tooltip: view.summary,
       }}
-      title={view.status ?? [view.provider.name, view.nextReset].filter(Boolean).join(" · ")}
+      title={view.provider.name}
+      subtitle={view.status}
       accessories={[
         ...noticeAccessory(view),
         ...view.limits.map((limit) => ({
           icon: limitIcon(limit, colorFor(view, limit)),
-          text: limit.percent ?? "–",
+          text: `${limit.label} ${limit.percent ?? "–"}`,
           tooltip: limit.tooltip,
         })),
       ]}

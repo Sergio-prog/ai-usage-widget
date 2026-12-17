@@ -1,0 +1,11 @@
+{
+  "login": "example-user",
+  "copilot_plan": "individual",
+  "access_type_sku": "monthly_subscriber",
+  "quota_reset_date_utc": "2026-02-01T00:00:00.000Z",
+  "quota_snapshots": {
+    "premium_interactions": { "entitlement": 300, "percent_remaining": 62.5, "unlimited": false },
+    "chat": { "entitlement": 0, "percent_remaining": 100, "unlimited": true },
+    "completions": { "entitlement": 0, "percent_remaining": 100, "unlimited": true }
+  }
+}

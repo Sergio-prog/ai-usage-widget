@@ -39,6 +39,7 @@ export type LimitView = {
 
 export type UsageView = {
   provider: Provider;
+  plan?: string;
   limits: LimitView[];
   nextReset?: string;
   status?: string;
@@ -71,6 +72,7 @@ export function describeUsage(provider: Provider, snapshot: Snapshot, options: D
   const tightest = tightestWindow(snapshot, now);
   return {
     provider,
+    plan: reading.plan,
     limits: selectWindows(snapshot, options).map((window) => describeLimit(window, options, notice)),
     nextReset: tightest && formatReset(tightest, now),
     notice,

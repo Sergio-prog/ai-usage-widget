@@ -1,14 +1,56 @@
 import { describe, expect, test } from "bun:test";
 import { parseClaudeUsage, parseSavedUsage } from "../src/providers/claude";
 import { parseCodexUsage, tokenExpiry } from "../src/providers/codex";
+import { parseCopilotUsage, parseGitHubHosts } from "../src/providers/copilot";
 import { parseAnswer, parseRetryAfter } from "../src/providers/http";
 import { parseOpenCodeGoUsage } from "../src/providers/opencode-go";
 import type { UsageError } from "../src/usage";
 import claudeUsage from "./fixtures/claude-usage.json";
 import codexUsage from "./fixtures/codex-usage.json";
+import copilotUsage from "./fixtures/copilot-usage.json";
 import openCodeUsage from "./fixtures/opencode-go-usage.json";
 
 const NOW = Date.parse("2026-01-15T12:00:00Z");
+
+describe("Copilot", () => {
+  test("reads the monthly quotas that have a limit", () => {
+    const { plan, windows } = parseCopilotUsage(copilotUsage, NOW);
+    expect(plan).toBe("individual");
+    expect(windows.map(({ id, name, usedPercent }) => [id, name, usedPercent])).toEqual([
+      ["Premium", "Premium requests", 37.5],
+    ]);
+    expect(windows[0]?.resetsAt).toBe(Date.parse("2026-02-01T00:00:00Z"));
+  });
+
+  test("shows the free plan's chat and completion quotas", () => {
+    const free = {
+      access_type_sku: "free_limited_copilot",
+      quota_snapshots: {
+        premium_interactions: { entitlement: 0, percent_remaining: 0 },
+        chat: { entitlement: 200, percent_remaining: 90 },
+        completions: { entitlement: 2000, percent_remaining: 100 },
+      },
+    };
+    const { plan, windows } = parseCopilotUsage(free, NOW);
+    expect(plan).toBe("free");
+    expect(windows.map(({ label, usedPercent }) => [label, usedPercent])).toEqual([
+      ["Chat", 10],
+      ["Code", 0],
+    ]);
+  });
+
+  test("refuses a plan without limits", () => {
+    expect(() => parseCopilotUsage({}, NOW)).toThrow("no monthly limits");
+  });
+
+  test("finds the active GitHub CLI user and a token kept outside the Keychain", () => {
+    const keyring =
+      "github.com:\n    git_protocol: https\n    users:\n        octo:\n    user: octo\nghe.example:\n    user: other\n";
+    expect(parseGitHubHosts(keyring)).toEqual({ user: "octo", token: undefined });
+    const plain = "github.com:\n    oauth_token: example-token\n    user: octo\n";
+    expect(parseGitHubHosts(plain)).toEqual({ user: "octo", token: "example-token" });
+  });
+});
 
 describe("Codex", () => {
   test("reads each window by its length", () => {
