@@ -23,7 +23,7 @@ Each limit has a pace: "19% ahead of pace, runs out in 2d 1h". You see the troub
 3/
 It also counts tokens from Claude Code and Codex logs on your Mac. 1.5 GB of logs, first scan 3.7 s, after that 10 ms.
 
-Last 7 days for me: 534M Claude tokens, 191M Codex. Most of it cache reads.
+Last 7 days for me: [your Claude total] Claude tokens, [your Codex total] Codex. Most of it cache reads.
 
 4/
 Seven styles, provider or accent colors, auto-scroll for narrow cards, and a menu bar item.
@@ -46,7 +46,7 @@ It reads each provider's usage endpoint with the sign-in its CLI already saved, 
 Two parts took the most care:
 
 - Pace. A weekly limit at 54% means little on its own. Compared with an even spend over the window, it says whether you'll run out and when.
-- Token counts from local logs. Claude Code writes the same message to several files when sessions resume or fork. In my logs, 16% of records were duplicates, so the scanner removes duplicates by message id and reads only bytes appended since the last scan.
+- Token counts from local logs. Claude Code writes the same message to several files when sessions resume or fork. In my logs, about one record in six was a copy, so the scanner removes duplicates by message id and reads only bytes appended since the last scan.
 
 What it doesn't do: refresh other tools' tokens, open browser cookies, or show a number it couldn't read. A signed-out or rate-limited provider says so.
 
