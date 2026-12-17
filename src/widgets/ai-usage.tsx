@@ -13,14 +13,21 @@ import type { CardProps } from "../cards/card";
 import { CompactCard } from "../cards/compact-card";
 import { GaugesCard } from "../cards/gauges-card";
 import { LimitsCard } from "../cards/limits-card";
+import { StatsCard } from "../cards/stats-card";
+import { TilesCard } from "../cards/tiles-card";
+import { limitColor } from "../colors";
 import { describeUsage, type UsageView } from "../display";
+import { useRotation } from "../use-rotation";
 import { useUsage } from "../use-usage";
 
 type Style = Preferences.Widgets.AiUsage["style"];
 
 export default function AIUsageWidget() {
-  const [{ style, amount, limits }] = useState(() => getPreferenceValues<Preferences.Widgets.AiUsage>());
+  const [{ style, amount, limits, rotation, colors }] = useState(() =>
+    getPreferenceValues<Preferences.Widgets.AiUsage>(),
+  );
   const { entries, hasProviders, isLoading, now, refreshNow } = useUsage();
+  const offset = useRotation(Number(rotation));
 
   const commonActions = (
     <>
@@ -46,9 +53,11 @@ export default function AIUsageWidget() {
       describeUsage(provider, snapshot, { now, amount, limits }),
     ),
     amount,
+    offset,
     isLoading,
     actions: <ActionPanel>{commonActions}</ActionPanel>,
     actionsFor,
+    colorFor: (view, limit) => limitColor(colors, view.provider, limit),
     emptyState: (
       <Widget.EmptyState
         title={hasProviders ? "No usage yet" : "No providers selected"}
@@ -62,10 +71,14 @@ function renderCard(style: Style, props: CardProps) {
   switch (style) {
     case "dials":
       return <GaugesCard variant="dial" {...props} />;
+    case "activity":
+      return <StatsCard {...props} />;
     case "bars":
       return <LimitsCard showsBars {...props} />;
     case "list":
       return <LimitsCard showsBars={false} {...props} />;
+    case "tiles":
+      return <TilesCard {...props} />;
     case "compact":
       return <CompactCard {...props} />;
     default:

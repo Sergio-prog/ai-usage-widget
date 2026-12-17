@@ -1,4 +1,5 @@
 import {
+  describePace,
   describeReset,
   describeWindow,
   formatAge,
@@ -31,6 +32,7 @@ export type LimitView = {
   fraction?: number;
   reset?: string;
   resetDetail: string;
+  pace?: string;
   severity: Severity;
   tooltip: string;
 };
@@ -91,6 +93,7 @@ function selectWindows(snapshot: Snapshot, { now, limits }: DisplayOptions): Lim
 function describeLimit(window: LimitWindow, { now, amount }: DisplayOptions, notice?: string): LimitView {
   const pending = hasReset(window, now);
   const percent = measure(window, amount);
+  const pace = describePace(window, now);
   return {
     id: window.id,
     label: window.scope ?? window.label,
@@ -99,8 +102,11 @@ function describeLimit(window: LimitWindow, { now, amount }: DisplayOptions, not
     fraction: pending ? undefined : Math.min(percent / 100, 1),
     reset: formatReset(window, now),
     resetDetail: describeReset(window, now),
+    pace,
     severity: pending ? "normal" : severity(window.usedPercent),
-    tooltip: [describeWindow(window, now, amount), notice].filter(Boolean).join("\n"),
+    tooltip: [describeWindow(window, now, amount), pace && `Pace: ${pace}`, notice]
+      .filter(Boolean)
+      .join("\n"),
   };
 }
 

@@ -9,6 +9,7 @@ export type Provider = {
   id: ProviderId;
   name: string;
   icon: string;
+  color: string;
   usageUrl: string;
   read: (options: ReadOptions) => Promise<Reading>;
 };
@@ -18,6 +19,7 @@ export const PROVIDERS: Provider[] = [
     id: "codex",
     name: "Codex",
     icon: "codex.svg",
+    color: "#4C8DFF",
     usageUrl: "https://chatgpt.com/codex/settings/usage",
     read: readCodex,
   },
@@ -25,6 +27,7 @@ export const PROVIDERS: Provider[] = [
     id: "claude",
     name: "Claude",
     icon: "claude.svg",
+    color: "#D97757",
     usageUrl: "https://claude.ai/settings/usage",
     read: readClaude,
   },
@@ -32,6 +35,7 @@ export const PROVIDERS: Provider[] = [
     id: "opencodeGo",
     name: "OpenCode Go",
     icon: "opencode.svg",
+    color: "#A78BFA",
     usageUrl: "https://opencode.ai/auth",
     read: readOpenCodeGo,
   },

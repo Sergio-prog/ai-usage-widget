@@ -6,6 +6,7 @@ export type LimitWindow = {
   name: string;
   usedPercent: number;
   resetsAt?: number;
+  seconds?: number;
   scope?: string;
 };
 

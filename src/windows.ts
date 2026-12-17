@@ -29,6 +29,7 @@ export function createWindow({
     name: scope ? `${scope} ${name.toLowerCase()}` : name,
     usedPercent: Math.max(0, usedPercent),
     resetsAt,
+    seconds,
     scope,
   };
 }

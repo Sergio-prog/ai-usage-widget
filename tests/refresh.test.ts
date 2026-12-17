@@ -14,6 +14,7 @@ function run(result: Reading | Error, previous?: Snapshot) {
     id: "codex",
     name: "Codex",
     icon: "",
+    color: "",
     usageUrl: "",
     read: async () => {
       if (result instanceof Error) throw result;

@@ -55,12 +55,20 @@
               "value": "dials"
             },
             {
+              "title": "Activity Rings",
+              "value": "activity"
+            },
+            {
               "title": "Bars",
               "value": "bars"
             },
             {
               "title": "List",
               "value": "list"
+            },
+            {
+              "title": "Provider Tiles",
+              "value": "tiles"
             },
             {
               "title": "Compact",
@@ -85,6 +93,32 @@
               "value": "fullest"
             }
           ]
+        },
+        {
+          "name": "rotation",
+          "type": "dropdown",
+          "title": "Auto-Scroll",
+          "description": "Move the next limit into view on a timer, so a narrow card cycles through every limit.",
+          "required": false,
+          "default": "0",
+          "data": [
+            {
+              "title": "Off",
+              "value": "0"
+            },
+            {
+              "title": "Every 5 Seconds",
+              "value": "5"
+            },
+            {
+              "title": "Every 10 Seconds",
+              "value": "10"
+            },
+            {
+              "title": "Every 30 Seconds",
+              "value": "30"
+            }
+          ]
         }
       ]
     }
@@ -105,6 +139,44 @@
         {
           "title": "Left",
           "value": "left"
+        }
+      ]
+    },
+    {
+      "name": "colors",
+      "type": "dropdown",
+      "title": "Colors",
+      "description": "How limits are colored. Every scheme but Usage Level still turns red past 90% used.",
+      "required": false,
+      "default": "level",
+      "data": [
+        {
+          "title": "Usage Level",
+          "value": "level"
+        },
+        {
+          "title": "Provider",
+          "value": "provider"
+        },
+        {
+          "title": "Blue",
+          "value": "blue"
+        },
+        {
+          "title": "Purple",
+          "value": "purple"
+        },
+        {
+          "title": "Magenta",
+          "value": "magenta"
+        },
+        {
+          "title": "Yellow",
+          "value": "yellow"
+        },
+        {
+          "title": "Monochrome",
+          "value": "mono"
         }
       ]
     },

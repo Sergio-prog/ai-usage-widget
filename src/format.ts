@@ -47,3 +47,20 @@ export function describeWindow(window: LimitWindow, now: number, amount: Amount)
   if (hasReset(window, now)) return `${window.name}: ${reset}, new reading pending`;
   return `${window.name}: ${formatPercent(measure(window, amount))} ${amount}, ${reset}`;
 }
+
+const MIN_PACE_ELAPSED = 0.05;
+const PACE_TOLERANCE = 5;
+
+export function describePace(window: LimitWindow, now: number): string | undefined {
+  const { resetsAt, seconds, usedPercent } = window;
+  if (resetsAt === undefined || seconds === undefined || hasReset(window, now)) return undefined;
+  const length = seconds * 1000;
+  const elapsed = 1 - (resetsAt - now) / length;
+  if (elapsed < MIN_PACE_ELAPSED || elapsed > 1) return undefined;
+  const ahead = usedPercent - elapsed * 100;
+  if (ahead <= PACE_TOLERANCE) {
+    return ahead < -PACE_TOLERANCE ? `${Math.round(-ahead)}% under pace` : "on pace";
+  }
+  const runsOutIn = Math.round((((100 - usedPercent) / usedPercent) * elapsed * length) / MINUTE) * MINUTE;
+  return `${Math.round(ahead)}% ahead of pace, runs out in ${formatDuration(runsOutIn)}`;
+}

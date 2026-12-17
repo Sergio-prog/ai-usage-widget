@@ -1,12 +1,13 @@
 import { Action, ActionPanel, Color, Icon, List, getPreferenceValues } from "@raycast/api";
 import { useState } from "react";
+import { limitColor, type ColorScheme } from "./colors";
 import { describeUsage } from "./display";
 import type { Amount } from "./format";
 import { limitIcon } from "./visuals";
 import { useUsage, type UsageEntry } from "./use-usage";
 
 export default function AIUsageCommand() {
-  const [{ amount }] = useState(() => getPreferenceValues<Preferences.AiUsage>());
+  const [{ amount, colors }] = useState(() => getPreferenceValues<Preferences.AiUsage>());
   const { entries, isLoading, now, refreshNow } = useUsage();
   return (
     <List isLoading={isLoading} searchBarPlaceholder="Filter limits">
@@ -17,6 +18,7 @@ export default function AIUsageCommand() {
           entry={entry}
           now={now}
           amount={amount}
+          colors={colors}
           onRefresh={refreshNow}
         />
       ))}
@@ -24,9 +26,15 @@ export default function AIUsageCommand() {
   );
 }
 
-type SectionProps = { entry: UsageEntry; now: number; amount: Amount; onRefresh: () => void };
+type SectionProps = {
+  entry: UsageEntry;
+  now: number;
+  amount: Amount;
+  colors: ColorScheme;
+  onRefresh: () => void;
+};
 
-function ProviderSection({ entry: { provider, snapshot }, now, amount, onRefresh }: SectionProps) {
+function ProviderSection({ entry: { provider, snapshot }, now, amount, colors, onRefresh }: SectionProps) {
   const view = describeUsage(provider, snapshot, { now, amount, limits: "every" });
   const actions = (
     <ActionPanel>
@@ -46,11 +54,14 @@ function ProviderSection({ entry: { provider, snapshot }, now, amount, onRefresh
       {view.limits.map((limit) => (
         <List.Item
           key={limit.id}
-          icon={limitIcon(limit)}
+          icon={limitIcon(limit, limitColor(colors, provider, limit))}
           title={limit.name}
           subtitle={limit.resetDetail}
           keywords={[provider.name]}
-          accessories={[{ text: limit.percent ? `${limit.percent} ${amount}` : "New reading pending" }]}
+          accessories={[
+            ...(limit.pace ? [{ tag: limit.pace, tooltip: "Use so far compared with an even pace" }] : []),
+            { text: limit.percent ? `${limit.percent} ${amount}` : "New reading pending" },
+          ]}
           actions={actions}
         />
       ))}
