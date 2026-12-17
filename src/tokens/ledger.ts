@@ -2,7 +2,7 @@ import { readdir, readFile, rename, stat, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { addCounts, type TokenCounts } from "./counts";
 import { localDay, parseClaudeLine, parseCodexLine, type CodexCursor } from "./parse";
-import { readMatchingLines } from "./read-lines";
+import { createLineReader } from "./read-lines";
 
 export type TokenSource = "claude" | "codex";
 export type SourceRoot = { source: TokenSource; directory: string };
@@ -37,6 +37,7 @@ export const EMPTY_LEDGER: Ledger = { version: 2, files: {} };
 export async function updateLedger(ledger: Ledger, roots: SourceRoot[], since: number): Promise<Ledger> {
   const firstDay = localDay(since);
   const files: Record<string, FileState> = {};
+  const readMatchingLines = createLineReader();
   for (const { source, directory } of roots) {
     for (const path of await listLogs(directory)) {
       const info = await stat(path).catch(() => undefined);

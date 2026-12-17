@@ -6,6 +6,7 @@ import { formatTokens } from "../src/tokens/counts";
 import { EMPTY_LEDGER, ledgerEntries, updateLedger, type SourceRoot } from "../src/tokens/ledger";
 import { parseCodexLine, type CodexCursor } from "../src/tokens/parse";
 import { costOf, describeCost, pickPrices } from "../src/tokens/prices";
+import { createLineReader } from "../src/tokens/read-lines";
 import { periodDays, summarize } from "../src/tokens/summary";
 
 const NOW = Date.parse("2026-01-15T12:00:00Z");
@@ -186,4 +187,14 @@ describe("prices", () => {
     expect(describeCost({ cost: 1234.5, unpriced: true })).toBe("≈ $1,235+");
     expect(describeCost({ cost: 0, unpriced: true })).toBeUndefined();
   });
+});
+
+test("reads lines longer than its buffer and stops before an unfinished line", async () => {
+  const path = join(root, "long.jsonl");
+  const long = `{"usage":1,"text":"${"ж".repeat(400_000)}"}`;
+  writeFileSync(path, `${long}\n{"other":1}\n{"usage":2}\n{"usage":3`);
+  const lines: string[] = [];
+  const offset = await createLineReader()(path, 0, ['"usage":'], (line) => lines.push(line));
+  expect(lines).toEqual([long, '{"usage":2}']);
+  expect(offset).toBe(Buffer.byteLength(`${long}\n{"other":1}\n{"usage":2}\n`));
 });

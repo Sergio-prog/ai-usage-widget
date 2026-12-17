@@ -1,41 +1,49 @@
 import { open } from "node:fs/promises";
 
-const CHUNK_SIZE = 1 << 20;
+const CHUNK_SIZE = 256 * 1024;
 const NEWLINE = 10;
 
-export async function readMatchingLines(
+export type LineReader = (
   path: string,
   from: number,
   markers: string[],
   onLine: (line: string) => void,
-): Promise<number> {
-  const needles = markers.map((marker) => Buffer.from(marker));
-  const handle = await open(path, "r");
-  try {
-    const buffer = Buffer.allocUnsafe(CHUNK_SIZE);
-    let position = from;
-    let offset = from;
-    let carry = Buffer.alloc(0);
-    for (;;) {
-      const { bytesRead } = await handle.read(buffer, 0, CHUNK_SIZE, position);
-      if (bytesRead === 0) return offset;
-      position += bytesRead;
-      const data =
-        carry.length > 0
-          ? Buffer.concat([carry, buffer.subarray(0, bytesRead)])
-          : buffer.subarray(0, bytesRead);
-      const end = data.lastIndexOf(NEWLINE);
-      if (end === -1) {
-        carry = Buffer.from(data);
-        continue;
+) => Promise<number>;
+
+export function createLineReader(): LineReader {
+  let buffer = Buffer.allocUnsafe(CHUNK_SIZE);
+  return async (path, from, markers, onLine) => {
+    const needles = markers.map((marker) => Buffer.from(marker));
+    const handle = await open(path, "r");
+    try {
+      let position = from;
+      let offset = from;
+      let filled = 0;
+      for (;;) {
+        if (filled === buffer.length) buffer = grow(buffer);
+        const { bytesRead } = await handle.read(buffer, filled, buffer.length - filled, position);
+        if (bytesRead === 0) return offset;
+        position += bytesRead;
+        const length = filled + bytesRead;
+        const end = buffer.lastIndexOf(NEWLINE, length - 1);
+        if (end === -1) {
+          filled = length;
+          continue;
+        }
+        for (const line of matchingLines(buffer.subarray(0, end), needles)) onLine(line);
+        offset += end + 1;
+        filled = buffer.copy(buffer, 0, end + 1, length);
       }
-      for (const line of matchingLines(data.subarray(0, end), needles)) onLine(line);
-      offset += end + 1;
-      carry = Buffer.from(data.subarray(end + 1));
+    } finally {
+      await handle.close();
     }
-  } finally {
-    await handle.close();
-  }
+  };
+}
+
+function grow(buffer: Buffer<ArrayBuffer>): Buffer<ArrayBuffer> {
+  const larger = Buffer.allocUnsafe(buffer.length * 2);
+  buffer.copy(larger);
+  return larger;
 }
 
 function matchingLines(data: Buffer, needles: Buffer[]): string[] {

@@ -86,7 +86,7 @@ It reads providers directly rather than through the CodexBar CLI, which starts a
 
 These are single runs. Its other Claude sources weren't measured because they can trigger Keychain prompts.
 
-Token counts are read incrementally. The first scan of 1.5 GB of logs took 3.7 s and 1.1 s of CPU; later scans read only the new lines and take about 10 ms. Messages that appear in several logs are counted once. The index keeps 31 days and is about 1 MB.
+Token counts are read incrementally. The first scan of 1.5 GB of logs took 4 s, 1.4 s of CPU and 93 MB of memory; later scans read only the new lines and take about 15 ms. Messages that appear in several logs are counted once. The index keeps 31 days and is about 1 MB.
 
 ## Contributing
 
