@@ -29,6 +29,52 @@
         "subscription"
       ],
       "mode": "view"
+    },
+    {
+      "name": "token-usage",
+      "title": "Token Usage",
+      "subtitle": "AI Usage",
+      "description": "Count the tokens Claude Code and Codex used, by model and by day, from their logs on this Mac.",
+      "keywords": [
+        "tokens",
+        "analytics",
+        "claude",
+        "codex",
+        "stats"
+      ],
+      "mode": "view"
+    },
+    {
+      "name": "menu-bar",
+      "title": "AI Usage in Menu Bar",
+      "subtitle": "AI Usage",
+      "description": "Show the fullest limit in the menu bar, with every limit and its reset in the menu.",
+      "mode": "menu-bar",
+      "interval": "10m",
+      "preferences": [
+        {
+          "name": "title",
+          "type": "dropdown",
+          "title": "Menu Bar Text",
+          "description": "What shows next to the icon.",
+          "required": false,
+          "default": "fullest",
+          "data": [
+            {
+              "title": "Fullest Limit",
+              "value": "fullest"
+            },
+            {
+              "title": "Fullest Limit of Each Provider",
+              "value": "each"
+            },
+            {
+              "title": "Icon Only",
+              "value": "icon"
+            }
+          ]
+        }
+      ]
     }
   ],
   "widgets": [
@@ -117,6 +163,32 @@
             {
               "title": "Every 30 Seconds",
               "value": "30"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "token-trend",
+      "title": "AI Tokens",
+      "description": "Chart the tokens Claude Code and Codex used each day, from their logs on this Mac.",
+      "interval": "1h",
+      "preferences": [
+        {
+          "name": "days",
+          "type": "dropdown",
+          "title": "Period",
+          "description": "How many days the chart covers.",
+          "required": false,
+          "default": "week",
+          "data": [
+            {
+              "title": "Last 7 Days",
+              "value": "week"
+            },
+            {
+              "title": "Last 30 Days",
+              "value": "month"
             }
           ]
         }
