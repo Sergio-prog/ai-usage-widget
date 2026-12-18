@@ -11,12 +11,16 @@ import { useMemo, useState } from "react";
 import { formatTokens } from "../tokens/counts";
 import { describeCost } from "../tokens/prices";
 import { sourceColor, sourceName } from "../tokens/sources";
-import { periodDays, summarize } from "../tokens/summary";
+import { periodDays, summarize, type Total } from "../tokens/summary";
 import { usePrices } from "../tokens/use-prices";
 import { useTokens } from "../tokens/use-tokens";
 
 export default function TokenTrendWidget() {
-  const [{ days: period }] = useState(() => getPreferenceValues<Preferences.Widgets.TokenTrend>());
+  const [{ days: period, cacheReads }] = useState(() =>
+    getPreferenceValues<Preferences.Widgets.TokenTrend>(),
+  );
+  const counted = ({ total, counts }: Total) => (cacheReads ? total : total - counts.cacheRead);
+  const kind = cacheReads ? "Tokens, cache reads included" : "Tokens without cache reads";
   const { entries, isLoading, now, hasSources, rescan } = useTokens();
   const models = useMemo(() => [...new Set(entries.map(({ model }) => model))], [entries]);
   const prices = usePrices(models, false);
@@ -42,18 +46,18 @@ export default function TokenTrendWidget() {
         }
       />
       {summaries.map(({ source, total, days }) => {
-        const today = days.at(-1)?.total ?? 0;
+        const today = days.at(-1);
         return (
           <Widget.Charts.Item
             key={source}
             id={source}
             title={sourceName(source)}
             accessories={[
-              { text: `${formatTokens(today)} today`, tooltip: "Tokens used today, cache included" },
+              { text: `${formatTokens(today ? counted(today) : 0)} today`, tooltip: `${kind}, today` },
               {
-                text: describeCost(total) ?? formatTokens(total.total),
+                text: describeCost(total) ?? formatTokens(counted(total)),
                 tooltip: [
-                  `${formatTokens(total.total)} tokens over the last ${days.length} days`,
+                  `${kind}: ${formatTokens(counted(total))} over the last ${days.length} days`,
                   describeCost(total) && `${describeCost(total)} at API prices`,
                 ]
                   .filter(Boolean)
@@ -61,7 +65,7 @@ export default function TokenTrendWidget() {
               },
             ]}
             color={sourceColor(source)}
-            points={days.map(({ total: tokens }) => tokens)}
+            points={days.map(counted)}
             min={0}
             actions={actions}
           />

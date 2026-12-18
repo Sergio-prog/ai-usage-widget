@@ -49,8 +49,9 @@ A per-model limit, such as Claude's weekly Fable limit, joins the widget at 75% 
 | Ask Anthropic when the saved limits are old | On. Turn it off to never read the Keychain |
 | Menu Bar Text | The fullest limit, the fullest of each provider, or the icon only |
 | Estimate API prices | On. Downloads LiteLLM's public price list once a day |
+| Count cache reads | Off, so the AI Tokens chart follows fresh input and output rather than cache hits |
 
-Style, Limits and Auto-Scroll are in the widget's settings, Menu Bar Text and Estimate API prices in their commands', the rest in the extension's.
+Style, Limits, Auto-Scroll and Count cache reads are in the widgets' settings, Menu Bar Text and Estimate API prices in their commands', the rest in the extension's.
 
 Rings and dials show two limits on a third-width card and four from two-thirds width. Narrower cards page through the rest.
 

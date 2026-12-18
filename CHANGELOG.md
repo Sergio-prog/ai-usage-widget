@@ -7,6 +7,7 @@
 - Add the Activity Rings and Provider Tiles styles, color schemes and auto-scroll.
 - Show each limit's pace and when it would run out at the current rate.
 - Estimate what the tokens would cost at API prices.
+- Leave cache reads out of the token chart unless asked, and scan logs with a third of the memory.
 
 ## 0.2.0 - 2026-12-14
 

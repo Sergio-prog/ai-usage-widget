@@ -203,6 +203,15 @@
               "value": "month"
             }
           ]
+        },
+        {
+          "name": "cacheReads",
+          "type": "checkbox",
+          "title": "Cache Reads",
+          "label": "Count cache reads",
+          "description": "Cache reads are most of an agent's tokens but cost a tenth of fresh input. Leave them out to chart the work itself.",
+          "required": false,
+          "default": false
         }
       ]
     }
