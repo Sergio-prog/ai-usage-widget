@@ -7,15 +7,27 @@ import {
   open,
   openExtensionPreferences,
 } from "@raycast/api";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { limitColor } from "./colors";
 import { describeUsage, type LimitSelection, type LimitView, type UsageView } from "./display";
+import { formatTokens } from "./tokens/counts";
+import { describeCost } from "./tokens/prices";
+import { periodDays, summarize, totalCost } from "./tokens/summary";
+import { usePrices } from "./tokens/use-prices";
+import { useTokens } from "./tokens/use-tokens";
 import { useUsage } from "./use-usage";
 import { limitIcon } from "./visuals";
 
 export default function MenuBarCommand() {
-  const [{ amount, colors, title }] = useState(() => getPreferenceValues<Preferences.MenuBar>());
+  const [{ amount, colors, title, prices: showsPrices }] = useState(() =>
+    getPreferenceValues<Preferences.MenuBar>(),
+  );
   const { entries, isLoading, now, refreshNow } = useUsage();
+  const tokens = useTokens();
+  const models = useMemo(() => [...new Set(tokens.entries.map(({ model }) => model))], [tokens.entries]);
+  const prices = usePrices(models, showsPrices);
+  const today = summarize(tokens.entries, periodDays("today", tokens.now), showsPrices ? prices : {});
+  const todayTokens = today.reduce((sum, { total }) => sum + total.total, 0);
   const describe = (limits: LimitSelection) =>
     entries.map(({ provider, snapshot }) => describeUsage(provider, snapshot, { now, amount, limits }));
   const views = describe("every");
@@ -27,7 +39,7 @@ export default function MenuBarCommand() {
 
   return (
     <MenuBarExtra
-      isLoading={isLoading}
+      isLoading={isLoading || tokens.isLoading}
       icon={top ? limitIcon(top.limit, colorFor(top.view, top.limit)) : "icon.png"}
       title={menuTitle(
         title,
@@ -59,7 +71,9 @@ export default function MenuBarCommand() {
           onAction={() => launchCommand({ name: "ai-usage", type: LaunchType.UserInitiated })}
         />
         <MenuBarExtra.Item
-          title="Show Token Usage"
+          title={todayTokens > 0 ? `Today  ${formatTokens(todayTokens)} tokens` : "Show Token Usage"}
+          subtitle={todayTokens > 0 ? describeCost(totalCost(today.map(({ total }) => total))) : undefined}
+          tooltip="Tokens Claude Code and Codex used today, and what they would cost at API prices"
           icon={Icon.BarChart}
           onAction={() => launchCommand({ name: "token-usage", type: LaunchType.UserInitiated })}
         />

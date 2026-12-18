@@ -43,18 +43,7 @@
         "codex",
         "stats"
       ],
-      "mode": "view",
-      "preferences": [
-        {
-          "name": "prices",
-          "type": "checkbox",
-          "title": "Prices",
-          "label": "Estimate API prices",
-          "description": "Downloads LiteLLM's public model price list from GitHub once a day. Nothing about you is sent.",
-          "required": false,
-          "default": true
-        }
-      ]
+      "mode": "view"
     },
     {
       "name": "menu-bar",
@@ -312,6 +301,15 @@
       "title": "Claude",
       "label": "Ask Anthropic when the saved limits are old",
       "description": "Reads Claude Code's sign-in from the macOS Keychain with /usr/bin/security. Turn it off to use only the limits saved by Claude Code.",
+      "required": false,
+      "default": true
+    },
+    {
+      "name": "prices",
+      "type": "checkbox",
+      "title": "Prices",
+      "label": "Estimate API prices",
+      "description": "Downloads LiteLLM's public model price list from GitHub at most once a day. Nothing about you is sent.",
       "required": false,
       "default": true
     }

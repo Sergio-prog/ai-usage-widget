@@ -16,15 +16,15 @@ import { usePrices } from "../tokens/use-prices";
 import { useTokens } from "../tokens/use-tokens";
 
 export default function TokenTrendWidget() {
-  const [{ days: period, cacheReads }] = useState(() =>
+  const [{ days: period, cacheReads, prices: showsPrices }] = useState(() =>
     getPreferenceValues<Preferences.Widgets.TokenTrend>(),
   );
   const counted = ({ total, counts }: Total) => (cacheReads ? total : total - counts.cacheRead);
   const kind = cacheReads ? "Tokens, cache reads included" : "Tokens without cache reads";
   const { entries, isLoading, now, hasSources, rescan } = useTokens();
   const models = useMemo(() => [...new Set(entries.map(({ model }) => model))], [entries]);
-  const prices = usePrices(models, false);
-  const summaries = summarize(entries, periodDays(period, now), prices);
+  const prices = usePrices(models, showsPrices);
+  const summaries = summarize(entries, periodDays(period, now), showsPrices ? prices : {});
 
   const actions = (
     <ActionPanel>

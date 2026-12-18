@@ -51,7 +51,7 @@ A per-model limit, such as Claude's weekly Fable limit, joins the widget at 75% 
 | Estimate API prices | On. Downloads LiteLLM's public price list once a day |
 | Count cache reads | Off, so the AI Tokens chart follows fresh input and output rather than cache hits |
 
-Style, Limits, Auto-Scroll and Count cache reads are in the widgets' settings, Menu Bar Text and Estimate API prices in their commands', the rest in the extension's.
+Style, Limits, Auto-Scroll and Count cache reads are in the widgets' settings, Menu Bar Text in the menu bar command's, the rest in the extension's.
 
 Rings and dials show two limits on a third-width card and four from two-thirds width. Narrower cards page through the rest.
 
@@ -64,7 +64,7 @@ Rings and dials show two limits on a third-width card and four from two-thirds w
 | Copilot | `api.github.com`, with the GitHub CLI sign-in (`gh auth login`) |
 | OpenCode Go | `opencode.ai`, with the key in `~/.local/share/opencode/auth.json` |
 | Token counts | Claude Code's logs in `~/.claude/projects` and Codex's in `~/.codex/sessions`. Nothing is sent anywhere |
-| API prices | [LiteLLM's price list](https://github.com/BerriAI/litellm/blob/main/model_prices_and_context_window.json), downloaded by the Token Usage command at most once a day. Models without a price are left out and the total is marked with `+` |
+| API prices | [LiteLLM's price list](https://github.com/BerriAI/litellm/blob/main/model_prices_and_context_window.json), downloaded at most once a day. Models without a price are left out and the total is marked with `+` |
 
 Credentials are only read, sent only to their own provider, and never stored, logged or renewed. When a sign-in expires, run that provider's CLI once.
 
