@@ -1,4 +1,5 @@
 import type { ProviderId, Reading } from "../usage";
+import { readAntigravity } from "./antigravity";
 import { readClaude } from "./claude";
 import { readCodex } from "./codex";
 import { readCopilot } from "./copilot";
@@ -39,6 +40,14 @@ export const PROVIDERS: Provider[] = [
     color: "#8957E5",
     usageUrl: "https://github.com/settings/copilot/features",
     read: readCopilot,
+  },
+  {
+    id: "antigravity",
+    name: "Antigravity",
+    icon: "antigravity.svg",
+    color: "#7B8CFF",
+    usageUrl: "https://antigravity.google",
+    read: readAntigravity,
   },
   {
     id: "opencodeGo",

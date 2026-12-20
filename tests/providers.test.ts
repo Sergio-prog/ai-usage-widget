@@ -1,4 +1,7 @@
 import { describe, expect, test } from "bun:test";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import { parseAntigravityUsage } from "../src/providers/antigravity";
 import { parseClaudeUsage, parseSavedUsage } from "../src/providers/claude";
 import { parseCodexUsage, tokenExpiry } from "../src/providers/codex";
 import { parseCopilotUsage, parseGitHubHosts } from "../src/providers/copilot";
@@ -11,6 +14,29 @@ import copilotUsage from "./fixtures/copilot-usage.json";
 import openCodeUsage from "./fixtures/opencode-go-usage.json";
 
 const NOW = Date.parse("2026-01-15T12:00:00Z");
+
+describe("Antigravity", () => {
+  const report = readFileSync(join(__dirname, "fixtures", "antigravity-usage.txt"), "utf8");
+
+  test("reads each quota pool, with the Gemini pool unscoped", () => {
+    const { windows } = parseAntigravityUsage(report, NOW);
+    expect(windows.map(({ id, usedPercent }) => [id, Math.round(usedPercent)])).toEqual([
+      ["wk", 14],
+      ["5h", 5],
+      ["Claude and GPT-wk", 80],
+      ["Claude and GPT-5h", 0],
+    ]);
+    expect(windows[1]?.resetsAt).toBe(Date.parse("2026-01-15T15:48:04Z"));
+  });
+
+  test("refuses failed reports and reports without quota", () => {
+    expect(() => parseAntigravityUsage('{"status":"ERROR","command":{"name":"usage"}}', NOW)).toThrow(
+      "couldn't report",
+    );
+    expect(() => parseAntigravityUsage('{"groups":[]}', NOW)).toThrow("no quota");
+    expect(() => parseAntigravityUsage("not json", NOW)).toThrow("unreadable");
+  });
+});
 
 describe("Copilot", () => {
   test("reads the monthly quotas that have a limit", () => {
