@@ -3,17 +3,17 @@
 [![CI](https://github.com/Sergio-prog/ai-usage-widget/actions/workflows/ci.yml/badge.svg)](https://github.com/Sergio-prog/ai-usage-widget/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
-Raycast widgets and a menu bar item that show how much of your Codex, Claude, Copilot and OpenCode Go subscriptions you have used, when the limits reset, and how many tokens you spend each day.
+Raycast widgets and a menu bar item that show how much of your Codex, Claude, Copilot, Antigravity and OpenCode Go subscriptions you have used, when the limits reset, and how many tokens you spend each day.
 
 ![Rings, activity rings, provider tiles, the token chart and the menu bar](docs/overview.png)
 
 <sub>Illustration with sample data.</sub>
 
 - The most consumed subscription comes first, with its 5-hour and weekly limits and the time until each resets.
-- Each limit has a pace: whether you're ahead of an even spend, and when you'd run out at this rate.
+- Each limit can show a pace, worked out the way CodexBar does: how far you are from an even spend and whether the limit lasts until it resets.
 - **AI Tokens** charts the tokens Claude Code and Codex used each day, read from their logs on your Mac.
 - Old readings, failed refreshes and expired sign-ins are marked. The widget never guesses a number.
-- It's light: a refresh takes about 0.4 seconds, starts no CLI and spends no quota.
+- It's light: a refresh takes about 0.4 seconds and spends no quota. Only Antigravity, off by default, starts a CLI.
 
 ## Install
 
@@ -30,9 +30,11 @@ Stop it with Control-C once the build finishes. In Raycast, run **Manage Widgets
 
 ## Use
 
-Hover a limit for its exact reset time and pace. The widget's actions refresh it, copy the limits, open the provider's usage page or open the **AI Usage** command, which lists every limit.
+Hover a limit for its exact reset time and pace. **Configure Widget** (⌘,) changes that widget's style and limits; **Providers and Colors** (⌘⇧,) opens the extension settings. Other actions refresh, open the provider's usage page or open the **AI Usage** command.
 
-**Token Usage** breaks tokens down by provider, model and day for today, 7 or 30 days, with what they would cost at API prices. It counts what Claude Code and Codex log on this Mac, so use on claude.ai or chatgpt.com isn't included.
+**AI Usage** shows every limit as a bar with a pace marker, and under it a chart of that provider's daily cost or tokens with input, output, cache and cache hit rate.
+
+**Token Usage** charts tokens by provider and model for today, 7 or 30 days, with what they would cost at API prices. Enter opens an interactive chart in your browser: a local HTML file with hover values, provider and token type toggles, and a model table. Both commands count what Claude Code and Codex log on this Mac, so use on claude.ai or chatgpt.com isn't included.
 
 A per-model limit, such as Claude's weekly Fable limit, joins the widget at 75% used.
 
@@ -41,17 +43,21 @@ A per-model limit, such as Claude's weekly Fable limit, joins the widget at 75% 
 | Setting | Options |
 | --- | --- |
 | Style | Rings, Dials, Activity Rings, Bars, List, Provider Tiles, Compact |
-| Limits | 5-hour and weekly, or only the fullest one |
+| Limits | 5-hour and weekly, 5-hour only, weekly only, or only the fullest one |
+| Under Each Limit | Time until reset (`wk ~6d`), pace (`wk lasts`, `5h out ~2h`) or nothing |
 | Auto-Scroll | Off, or move the next limit into view every 5, 10 or 30 seconds |
 | Colors | Usage level (green, orange at 75%, red at 90%), provider, an accent color or monochrome. All but usage level still turn red at 90% |
 | Percentages | Used or left |
-| Providers | Codex and Claude are on, Copilot and OpenCode Go are off |
+| Pace | On. Off hides every pace estimate |
+| Providers | Codex and Claude are on; Copilot, Antigravity and OpenCode Go are off |
 | Ask Anthropic when the saved limits are old | On. Turn it off to never read the Keychain |
-| Menu Bar Text | The fullest limit, the fullest of each provider, or the icon only |
+| Menu Bar Text | The fullest limit, weekly · 5-hour, the fullest of each provider, or the icon only |
+| Menu Bar Provider | The most used one, or a provider you pick |
+| Chart | Cost at API prices, tokens, tokens by type or none, plus which token details to list |
 | Estimate API prices | On. Downloads LiteLLM's public price list once a day |
 | Count cache reads | Off, so the AI Tokens chart follows fresh input and output rather than cache hits |
 
-Style, Limits, Auto-Scroll and Count cache reads are in the widgets' settings, Menu Bar Text in the menu bar command's, the rest in the extension's.
+Style, Limits, Under Each Limit, Auto-Scroll and Count cache reads are in each widget's settings, Menu Bar Text and Provider in the menu bar command's, Chart in the AI Usage command's, the rest in the extension's.
 
 Rings and dials show two limits on a third-width card and four from two-thirds width. Narrower cards page through the rest.
 
@@ -62,6 +68,7 @@ Rings and dials show two limits on a third-width card and four from two-thirds w
 | Codex | `chatgpt.com`, with the sign-in in `~/.codex/auth.json` |
 | Claude | The limits Claude Code saves in `~/.claude.json`. If they are over 5 minutes old, or you refresh by hand, `api.anthropic.com` with Claude Code's Keychain sign-in |
 | Copilot | `api.github.com`, with the GitHub CLI sign-in (`gh auth login`) |
+| Antigravity | The Antigravity CLI's `agy usage --json`, which reports the quota without spending it |
 | OpenCode Go | `opencode.ai`, with the key in `~/.local/share/opencode/auth.json` |
 | Token counts | Claude Code's logs in `~/.claude/projects` and Codex's in `~/.codex/sessions`. Nothing is sent anywhere |
 | API prices | [LiteLLM's price list](https://github.com/BerriAI/litellm/blob/main/model_prices_and_context_window.json), downloaded at most once a day. Models without a price are left out and the total is marked with `+` |
@@ -95,6 +102,6 @@ See [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Credits
 
-[CodexBar](https://github.com/steipete/CodexBar) by Peter Steinberger showed how to read each provider and supplied the provider icons ([notices](THIRD_PARTY_NOTICES.txt)). The logos belong to their owners. This project isn't affiliated with Raycast, OpenAI, Anthropic, GitHub or OpenCode.
+[CodexBar](https://github.com/steipete/CodexBar) by Peter Steinberger showed how to read each provider and supplied the provider icons ([notices](THIRD_PARTY_NOTICES.txt)). The logos belong to their owners. This project isn't affiliated with Raycast, OpenAI, Anthropic, GitHub, Google or OpenCode.
 
 [MIT](LICENSE)

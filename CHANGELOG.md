@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.4.0 - 2026-12-21
+
+- Add Antigravity (Gemini), read with `agy usage --json`.
+- Add 5-hour only and weekly only limits, and short captions such as `wk ~6d` or `wk lasts`.
+- Estimate pace the way CodexBar does, with a setting to turn it off.
+- Chart daily cost and tokens in AI Usage and Token Usage, and open an interactive chart in the browser.
+- Add the Weekly · 5-Hour menu bar text and a menu bar provider choice.
+- Show only the icon in the compact style, fix black menu bar colors and replace the extension icon.
+
 ## 0.3.0 - 2026-12-18
 
 - Add the menu bar item with today's tokens, the Token Usage command and the AI Tokens chart widget.
