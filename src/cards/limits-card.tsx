@@ -42,7 +42,7 @@ export function LimitsCard({
           id={`${provider.id}-${limit.id}`}
           icon={{ value: showsBars ? providerIcon : limitIcon(limit, color), tooltip: view.summary }}
           title={showsBars ? limit.label : `${provider.name} ${limit.label}`}
-          subtitle={limit.reset}
+          subtitle={limit.caption}
           accessories={
             showsBars ? barAccessories(view, limit, color) : percentAccessories(view, limit, amount)
           }

@@ -1,13 +1,14 @@
 import {
-  describePace,
   describeReset,
   describeWindow,
   formatAge,
+  formatApprox,
   formatDuration,
   formatPercent,
   measure,
   type Amount,
 } from "./format";
+import { describePace, measurePace, paceCaption, type Pace } from "./pace";
 import type { Provider } from "./providers";
 import {
   hasReset,
@@ -21,8 +22,15 @@ import {
   type Snapshot,
 } from "./usage";
 
-export type LimitSelection = "all" | "fullest" | "every";
-export type DisplayOptions = { now: number; amount: Amount; limits: LimitSelection };
+export type LimitSelection = "all" | "fullest" | "fiveHour" | "weekly" | "every";
+export type Caption = "reset" | "pace" | "none";
+export type DisplayOptions = {
+  now: number;
+  amount: Amount;
+  limits: LimitSelection;
+  caption?: Caption;
+  pace?: boolean;
+};
 
 export type LimitView = {
   id: string;
@@ -31,8 +39,10 @@ export type LimitView = {
   percent?: string;
   fraction?: number;
   reset?: string;
+  caption?: string;
   resetDetail: string;
-  pace?: string;
+  pace?: Pace;
+  paceDetail?: string;
   severity: Severity;
   tooltip: string;
 };
@@ -41,7 +51,6 @@ export type UsageView = {
   provider: Provider;
   plan?: string;
   limits: LimitView[];
-  nextReset?: string;
   status?: string;
   notice?: string;
   summary: string;
@@ -69,12 +78,10 @@ export function describeUsage(provider: Provider, snapshot: Snapshot, options: D
   const age = `Updated ${formatAge(reading.takenAt, now)}`;
   const outdated = problem !== undefined || isStale(snapshot, now);
   const notice = outdated ? [problem?.message, age].filter(Boolean).join(". ") : undefined;
-  const tightest = tightestWindow(snapshot, now);
   return {
     provider,
     plan: reading.plan,
     limits: selectWindows(snapshot, options).map((window) => describeLimit(window, options, notice)),
-    nextReset: tightest && formatReset(tightest, now),
     notice,
     summary: [
       [provider.name, reading.plan && `(${reading.plan})`].filter(Boolean).join(" "),
@@ -89,13 +96,19 @@ function selectWindows(snapshot: Snapshot, { now, limits }: DisplayOptions): Lim
   if (limits === "every") return snapshot.reading.windows;
   const windows = headlineWindows(snapshot.reading);
   if (limits === "all") return windows;
-  return [tightestWindow(snapshot, now) ?? windows[0]].filter((window) => window !== undefined);
+  const fullest = [tightestWindow(snapshot, now) ?? windows[0]].filter((window) => window !== undefined);
+  if (limits === "fullest") return fullest;
+  const label = limits === "fiveHour" ? "5h" : "wk";
+  const matching = windows.filter((window) => window.label === label);
+  return matching.length > 0 ? matching : fullest;
 }
 
-function describeLimit(window: LimitWindow, { now, amount }: DisplayOptions, notice?: string): LimitView {
+function describeLimit(window: LimitWindow, options: DisplayOptions, notice?: string): LimitView {
+  const { now, amount, caption = "reset" } = options;
   const pending = hasReset(window, now);
   const percent = measure(window, amount);
-  const pace = describePace(window, now);
+  const pace = options.pace === false ? undefined : measurePace(window, now);
+  const paceDetail = pace && describePace(pace);
   return {
     id: window.id,
     label: window.scope ?? window.label,
@@ -103,10 +116,12 @@ function describeLimit(window: LimitWindow, { now, amount }: DisplayOptions, not
     percent: pending ? undefined : formatPercent(percent),
     fraction: pending ? undefined : Math.min(percent / 100, 1),
     reset: formatReset(window, now),
+    caption: describeCaption(window, caption, pace, now),
     resetDetail: describeReset(window, now),
     pace,
+    paceDetail,
     severity: pending ? "normal" : severity(window.usedPercent),
-    tooltip: [describeWindow(window, now, amount), pace && `Pace: ${pace}`, notice]
+    tooltip: [describeWindow(window, now, amount), paceDetail && `Pace: ${paceDetail}`, notice]
       .filter(Boolean)
       .join("\n"),
   };
@@ -115,4 +130,11 @@ function describeLimit(window: LimitWindow, { now, amount }: DisplayOptions, not
 function formatReset(window: LimitWindow, now: number): string | undefined {
   if (window.resetsAt === undefined) return undefined;
   return hasReset(window, now) ? "reset" : formatDuration(window.resetsAt - now);
+}
+
+function describeCaption(window: LimitWindow, caption: Caption, pace: Pace | undefined, now: number) {
+  if (caption === "none" || window.resetsAt === undefined) return undefined;
+  if (hasReset(window, now)) return "reset";
+  if (caption === "pace" && pace) return paceCaption(pace);
+  return formatApprox(window.resetsAt - now);
 }

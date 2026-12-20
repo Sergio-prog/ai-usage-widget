@@ -37,7 +37,7 @@ export function GaugesCard({
         key={`${provider.id}-${limit.id}`}
         id={`${provider.id}-${limit.id}`}
         title={`${provider.name} ${limit.label}`}
-        subtitle={[limit.label, limit.reset].filter(Boolean).join(" · ")}
+        subtitle={[limit.label, limit.caption].filter(Boolean).join(" ")}
         value={limit.percent && (isDial ? limit.percent : `${limit.percent} ${amount}`)}
         fraction={limit.fraction}
         icon={icon}

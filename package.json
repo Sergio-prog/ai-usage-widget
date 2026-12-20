@@ -19,17 +19,70 @@
       "name": "ai-usage",
       "title": "AI Usage",
       "subtitle": "AI Usage",
-      "description": "List every limit of your AI subscriptions with its reset time.",
+      "description": "Every limit with its pace, plus charts of tokens and cost by day.",
       "keywords": [
+        "antigravity",
         "claude",
         "codex",
-        "opencode",
+        "copilot",
+        "cost",
+        "gemini",
         "limits",
+        "opencode",
         "quota",
-        "subscription",
-        "copilot"
+        "subscription"
       ],
-      "mode": "view"
+      "mode": "view",
+      "preferences": [
+        {
+          "name": "chart",
+          "type": "dropdown",
+          "title": "Chart",
+          "description": "The daily chart under each provider with local logs (Claude Code and Codex).",
+          "required": false,
+          "default": "cost",
+          "data": [
+            {
+              "title": "Cost at API Prices",
+              "value": "cost"
+            },
+            {
+              "title": "Tokens",
+              "value": "tokens"
+            },
+            {
+              "title": "Tokens by Type",
+              "value": "types"
+            },
+            {
+              "title": "No Chart",
+              "value": "none"
+            }
+          ]
+        },
+        {
+          "name": "showCost",
+          "type": "checkbox",
+          "title": "Details",
+          "label": "Cost at API prices",
+          "required": false,
+          "default": true
+        },
+        {
+          "name": "showTypes",
+          "type": "checkbox",
+          "label": "Input, output and cache tokens",
+          "required": false,
+          "default": true
+        },
+        {
+          "name": "showCacheRate",
+          "type": "checkbox",
+          "label": "Cache hit rate",
+          "required": false,
+          "default": true
+        }
+      ]
     },
     {
       "name": "token-usage",
@@ -66,12 +119,50 @@
               "value": "fullest"
             },
             {
+              "title": "Weekly · 5-Hour",
+              "value": "weeklyFiveHour"
+            },
+            {
               "title": "Fullest Limit of Each Provider",
               "value": "each"
             },
             {
               "title": "Icon Only",
               "value": "icon"
+            }
+          ]
+        },
+        {
+          "name": "provider",
+          "type": "dropdown",
+          "title": "Provider",
+          "description": "Whose limits the menu bar shows. Most Used follows whichever subscription is fullest.",
+          "required": false,
+          "default": "auto",
+          "data": [
+            {
+              "title": "Most Used",
+              "value": "auto"
+            },
+            {
+              "title": "Codex",
+              "value": "codex"
+            },
+            {
+              "title": "Claude",
+              "value": "claude"
+            },
+            {
+              "title": "Copilot",
+              "value": "copilot"
+            },
+            {
+              "title": "Antigravity",
+              "value": "antigravity"
+            },
+            {
+              "title": "OpenCode Go",
+              "value": "opencodeGo"
             }
           ]
         }
@@ -127,7 +218,7 @@
           "name": "limits",
           "type": "dropdown",
           "title": "Limits",
-          "description": "Which limits each subscription shows.",
+          "description": "Which limits each subscription shows. A provider without the chosen limit shows its fullest one.",
           "required": false,
           "default": "all",
           "data": [
@@ -136,8 +227,38 @@
               "value": "all"
             },
             {
+              "title": "5-hour Only",
+              "value": "fiveHour"
+            },
+            {
+              "title": "Weekly Only",
+              "value": "weekly"
+            },
+            {
               "title": "Fullest Limit Only",
               "value": "fullest"
+            }
+          ]
+        },
+        {
+          "name": "caption",
+          "type": "dropdown",
+          "title": "Under Each Limit",
+          "description": "The short text after a limit's label, such as \"wk ~6d\" until it resets or \"wk lasts\" for its pace.",
+          "required": false,
+          "default": "reset",
+          "data": [
+            {
+              "title": "Time Until Reset",
+              "value": "reset"
+            },
+            {
+              "title": "Pace Estimate",
+              "value": "pace"
+            },
+            {
+              "title": "Nothing",
+              "value": "none"
             }
           ]
         },
@@ -225,6 +346,15 @@
       ]
     },
     {
+      "name": "pace",
+      "type": "checkbox",
+      "title": "Pace",
+      "label": "Estimate pace",
+      "description": "Compare use with an even spend over the window and say whether it lasts until reset, like CodexBar.",
+      "required": false,
+      "default": true
+    },
+    {
       "name": "colors",
       "type": "dropdown",
       "title": "Colors",
@@ -284,6 +414,14 @@
       "type": "checkbox",
       "label": "GitHub Copilot",
       "description": "Uses the GitHub CLI sign-in, read from the macOS Keychain with /usr/bin/security.",
+      "required": false,
+      "default": false
+    },
+    {
+      "name": "antigravity",
+      "type": "checkbox",
+      "label": "Antigravity (Gemini)",
+      "description": "Runs the Antigravity CLI's agy usage --json, which reports quota without using it.",
       "required": false,
       "default": false
     },

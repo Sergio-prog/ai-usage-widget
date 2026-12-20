@@ -23,7 +23,7 @@ import { useUsage } from "../use-usage";
 type Style = Preferences.Widgets.AiUsage["style"];
 
 export default function AIUsageWidget() {
-  const [{ style, amount, limits, rotation, colors }] = useState(() =>
+  const [{ style, amount, limits, rotation, colors, caption, pace }] = useState(() =>
     getPreferenceValues<Preferences.Widgets.AiUsage>(),
   );
   const { entries, hasProviders, isLoading, now, refreshNow } = useUsage();
@@ -37,7 +37,12 @@ export default function AIUsageWidget() {
         onAction={() => launchCommand({ name: "ai-usage", type: LaunchType.UserInitiated })}
       />
       <Action title="Refresh" icon={Icon.ArrowClockwise} onAction={refreshNow} />
-      <Action title="Change Style and Providers" icon={Icon.Gear} onAction={openExtensionPreferences} />
+      <Action
+        title="Providers and Colors"
+        icon={Icon.Gear}
+        shortcut={{ modifiers: ["cmd", "shift"], key: "," }}
+        onAction={openExtensionPreferences}
+      />
     </>
   );
   const actionsFor = ({ provider, summary }: UsageView) => (
@@ -50,7 +55,7 @@ export default function AIUsageWidget() {
 
   return renderCard(style, {
     usage: entries.map(({ provider, snapshot }) =>
-      describeUsage(provider, snapshot, { now, amount, limits }),
+      describeUsage(provider, snapshot, { now, amount, limits, caption, pace }),
     ),
     amount,
     offset,

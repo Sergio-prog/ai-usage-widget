@@ -30,7 +30,7 @@ export function StatsCard({
       <Widget.Stats.Item
         key={`${provider.id}-${limit.id}`}
         id={`${provider.id}-${limit.id}`}
-        title={[`${provider.name} ${limit.label}`, limit.reset].filter(Boolean).join(" · ")}
+        title={[provider.name, limit.label, limit.caption].filter(Boolean).join(" ")}
         value={limit.percent ?? "–"}
         fraction={limit.fraction}
         color={colorFor(view, limit)}

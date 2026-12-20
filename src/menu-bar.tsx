@@ -19,7 +19,7 @@ import { useUsage } from "./use-usage";
 import { limitIcon } from "./visuals";
 
 export default function MenuBarCommand() {
-  const [{ amount, colors, title, prices: showsPrices }] = useState(() =>
+  const [{ amount, colors, title, provider: shown, pace, prices: showsPrices }] = useState(() =>
     getPreferenceValues<Preferences.MenuBar>(),
   );
   const { entries, isLoading, now, refreshNow } = useUsage();
@@ -29,22 +29,20 @@ export default function MenuBarCommand() {
   const today = summarize(tokens.entries, periodDays("today", tokens.now), showsPrices ? prices : {});
   const todayTokens = today.reduce((sum, { total }) => sum + total.total, 0);
   const describe = (limits: LimitSelection) =>
-    entries.map(({ provider, snapshot }) => describeUsage(provider, snapshot, { now, amount, limits }));
+    entries.map(({ provider, snapshot }) => describeUsage(provider, snapshot, { now, amount, limits, pace }));
   const views = describe("every");
   const fullest = describe("fullest").flatMap((view) =>
     view.limits.slice(0, 1).map((limit) => ({ view, limit })),
   );
-  const top = fullest[0];
+  const top = fullest.find(({ view }) => view.provider.id === shown) ?? fullest[0];
+  const headline = describe("all").find(({ provider }) => provider.id === top?.view.provider.id);
   const colorFor = (view: UsageView, limit: LimitView) => limitColor(colors, view.provider, limit);
 
   return (
     <MenuBarExtra
       isLoading={isLoading || tokens.isLoading}
       icon={top ? limitIcon(top.limit, colorFor(top.view, top.limit)) : "icon.png"}
-      title={menuTitle(
-        title,
-        fullest.map(({ limit }) => limit),
-      )}
+      title={menuTitle(title, top?.limit, fullest, headline)}
       tooltip={views.map(({ summary }) => summary).join("\n\n") || "AI Usage"}
     >
       {views.map((view) => (
@@ -57,7 +55,7 @@ export default function MenuBarCommand() {
               key={limit.id}
               icon={limitIcon(limit, colorFor(view, limit))}
               title={`${limit.name}  ${limit.percent ? `${limit.percent} ${amount}` : "new reading pending"}`}
-              subtitle={limit.reset && limit.reset !== "reset" ? `  resets in ${limit.reset}` : undefined}
+              subtitle={menuSubtitle(limit)}
               tooltip={limit.tooltip}
               onAction={() => open(view.provider.usageUrl)}
             />
@@ -94,8 +92,24 @@ export default function MenuBarCommand() {
   );
 }
 
-function menuTitle(style: Preferences.MenuBar["title"], limits: LimitView[]): string | undefined {
-  const percents = limits.flatMap(({ percent }) => percent ?? []);
-  if (style === "icon" || percents.length === 0) return undefined;
-  return style === "each" ? percents.join(" · ") : percents[0];
+function menuTitle(
+  style: Preferences.MenuBar["title"],
+  top: LimitView | undefined,
+  fullest: { limit: LimitView }[],
+  headline: UsageView | undefined,
+): string | undefined {
+  if (style === "icon" || !top?.percent) return undefined;
+  if (style === "each") return fullest.flatMap(({ limit }) => limit.percent ?? []).join(" · ");
+  if (style === "weeklyFiveHour") {
+    const percentOf = (label: string) => headline?.limits.find((limit) => limit.label === label)?.percent;
+    const parts = [percentOf("wk"), percentOf("5h")].filter(Boolean);
+    return parts.length > 0 ? parts.join(" · ") : top.percent;
+  }
+  return top.percent;
+}
+
+function menuSubtitle({ reset, paceDetail }: LimitView): string | undefined {
+  const resets = reset && reset !== "reset" ? `resets in ${reset}` : undefined;
+  const runway = paceDetail?.split(" · ")[1];
+  return [resets, runway].filter(Boolean).join(" · ") || undefined;
 }

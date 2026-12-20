@@ -71,12 +71,17 @@ describe("view", () => {
   test("shows both limits with their resets and severity", () => {
     const result = view(both);
     expect(
-      result.limits.map(({ label, percent, reset, severity }) => [label, percent, reset, severity]),
+      result.limits.map(({ label, percent, reset, caption, severity }) => [
+        label,
+        percent,
+        reset,
+        caption,
+        severity,
+      ]),
     ).toEqual([
-      ["5h", "12%", "1h", "normal"],
-      ["wk", "92%", "4d 21h", "critical"],
+      ["5h", "12%", "1h", "~1h", "normal"],
+      ["wk", "92%", "4d 21h", "~5d", "critical"],
     ]);
-    expect(result.nextReset).toBe("4d 21h");
     expect(result.notice).toBeUndefined();
   });
 
@@ -95,11 +100,31 @@ describe("view", () => {
     expect(labels("all")).toEqual(["5h", "wk"]);
     expect(labels("fullest")).toEqual(["wk"]);
     expect(labels("every")).toEqual(["5h", "wk", "Fable"]);
+    expect(labels("fiveHour")).toEqual(["5h"]);
+    expect(labels("weekly")).toEqual(["wk"]);
+    const monthly = snapshot([limit("Chat", 40, HOUR), limit("Code", 10, HOUR)]);
+    expect(view(monthly, { limits: "weekly" }).limits.map(({ label }) => label)).toEqual(["Chat"]);
+  });
+
+  test("captions a limit with its reset, its pace or nothing", () => {
+    const weekly = { ...limit("wk", 2, 6 * 24 * HOUR + HOUR), seconds: 7 * 24 * 3600 };
+    const caption = (options: Partial<DisplayOptions>) =>
+      view(snapshot([weekly]), options).limits[0]?.caption;
+    expect(caption({})).toBe("~6d");
+    expect(caption({ caption: "pace" })).toBe("lasts");
+    expect(caption({ caption: "none" })).toBeUndefined();
+    expect(view(snapshot([weekly]), { pace: false }).limits[0]?.paceDetail).toBeUndefined();
+    expect(view(snapshot([weekly])).limits[0]?.tooltip).toContain("Pace: 12% in reserve · Lasts until reset");
   });
 
   test("drops the number once a limit has reset", () => {
     const result = view(snapshot([limit("5h", 88, -MINUTE)]));
-    expect(result.limits[0]).toMatchObject({ percent: undefined, fraction: undefined, reset: "reset" });
+    expect(result.limits[0]).toMatchObject({
+      percent: undefined,
+      fraction: undefined,
+      reset: "reset",
+      caption: "reset",
+    });
     expect(result.summary).not.toContain("88");
   });
 

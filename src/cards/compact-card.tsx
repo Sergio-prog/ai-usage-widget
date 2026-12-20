@@ -20,8 +20,8 @@ export function CompactCard({
         value: { source: view.provider.icon, tintColor: Color.PrimaryText },
         tooltip: view.summary,
       }}
-      title={view.provider.name}
-      subtitle={view.status ?? view.nextReset}
+      title=""
+      subtitle={view.status}
       accessories={[
         ...noticeAccessory(view),
         ...view.limits.map((limit) => ({
