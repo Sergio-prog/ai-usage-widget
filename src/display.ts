@@ -51,6 +51,7 @@ export type UsageView = {
   plan?: string;
   limits: LimitView[];
   status?: string;
+  brief?: string;
   notice?: string;
   summary: string;
 };
@@ -71,16 +72,20 @@ export function describeUsage(provider: Provider, snapshot: Snapshot, options: D
   if (!reading) {
     const notice = problem?.message ?? "No reading yet";
     const status = problem ? PROBLEM_LABELS[problem.kind] : notice;
-    return { provider, limits: [], status, notice, summary: `${provider.name}: ${notice}` };
+    return { provider, limits: [], status, brief: status, notice, summary: `${provider.name}: ${notice}` };
   }
 
   const age = `Updated ${formatAge(reading.takenAt, now)}`;
   const outdated = problem !== undefined || isStale(snapshot, now);
   const notice = outdated ? [problem?.message, age].filter(Boolean).join(". ") : undefined;
+  const brief = outdated
+    ? [problem && PROBLEM_LABELS[problem.kind], formatAge(reading.takenAt, now)].filter(Boolean).join(" · ")
+    : undefined;
   return {
     provider,
     plan: reading.plan,
     limits: selectWindows(snapshot, options).map((window) => describeLimit(window, options, notice)),
+    brief,
     notice,
     summary: [
       [provider.name, reading.plan && `(${reading.plan})`].filter(Boolean).join(" "),

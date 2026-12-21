@@ -48,13 +48,13 @@ export default function MenuBarCommand() {
       {views.map((view) => (
         <MenuBarExtra.Section
           key={view.provider.id}
-          title={[view.provider.name, view.plan, view.status ?? view.notice].filter(Boolean).join(" · ")}
+          title={[view.provider.name, view.plan, view.brief].filter(Boolean).join(" · ")}
         >
           {view.limits.map((limit) => (
             <MenuBarExtra.Item
               key={limit.id}
               icon={limitIcon(limit, colorFor(view, limit))}
-              title={`${limit.name}  ${limit.percent ? `${limit.percent} ${amount}` : "new reading pending"}`}
+              title={`${shortName(limit)}  ${limit.percent ? `${limit.percent} ${amount}` : "new reading pending"}`}
               subtitle={menuSubtitle(limit)}
               tooltip={limit.tooltip}
               onAction={() => open(view.provider.usageUrl)}
@@ -108,8 +108,12 @@ function menuTitle(
   return top.percent;
 }
 
-function menuSubtitle({ reset, paceDetail }: LimitView): string | undefined {
+function shortName({ name }: LimitView): string {
+  return name.replace(/ limit$/, "");
+}
+
+function menuSubtitle({ reset, pace, paceDetail }: LimitView): string | undefined {
   const resets = reset && reset !== "reset" ? `resets in ${reset}` : undefined;
-  const runway = paceDetail?.split(" · ")[1];
+  const runway = pace?.lastsToReset ? undefined : paceDetail?.split(" · ")[1]?.toLowerCase();
   return [resets, runway].filter(Boolean).join(" · ") || undefined;
 }
