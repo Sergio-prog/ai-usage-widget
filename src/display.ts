@@ -2,7 +2,6 @@ import {
   describeReset,
   describeWindow,
   formatAge,
-  formatApprox,
   formatDuration,
   formatPercent,
   measure,
@@ -103,20 +102,23 @@ function selectWindows(snapshot: Snapshot, { now, limits }: DisplayOptions): Lim
   return matching.length > 0 ? matching : fullest;
 }
 
+const CAPTION_LENGTH = 9;
+
 function describeLimit(window: LimitWindow, options: DisplayOptions, notice?: string): LimitView {
   const { now, amount, caption = "reset" } = options;
   const pending = hasReset(window, now);
   const percent = measure(window, amount);
   const pace = options.pace === false ? undefined : measurePace(window, now);
   const paceDetail = pace && describePace(pace);
+  const label = window.scope ?? window.label;
   return {
     id: window.id,
-    label: window.scope ?? window.label,
+    label,
     name: window.name,
     percent: pending ? undefined : formatPercent(percent),
     fraction: pending ? undefined : Math.min(percent / 100, 1),
     reset: formatReset(window, now),
-    caption: describeCaption(window, caption, pace, now),
+    caption: describeCaption(window, label, caption, pace, now),
     resetDetail: describeReset(window, now),
     pace,
     paceDetail,
@@ -132,9 +134,16 @@ function formatReset(window: LimitWindow, now: number): string | undefined {
   return hasReset(window, now) ? "reset" : formatDuration(window.resetsAt - now);
 }
 
-function describeCaption(window: LimitWindow, caption: Caption, pace: Pace | undefined, now: number) {
+function describeCaption(
+  window: LimitWindow,
+  label: string,
+  caption: Caption,
+  pace: Pace | undefined,
+  now: number,
+) {
   if (caption === "none" || window.resetsAt === undefined) return undefined;
   if (hasReset(window, now)) return "reset";
   if (caption === "pace" && pace) return paceCaption(pace);
-  return formatApprox(window.resetsAt - now);
+  const left = formatDuration(window.resetsAt - now);
+  return `${label} ${left}`.length <= CAPTION_LENGTH ? left : left.split(" ")[0];
 }

@@ -79,8 +79,8 @@ describe("view", () => {
         severity,
       ]),
     ).toEqual([
-      ["5h", "12%", "1h", "~1h", "normal"],
-      ["wk", "92%", "4d 21h", "~5d", "critical"],
+      ["5h", "12%", "1h", "1h", "normal"],
+      ["wk", "92%", "4d 21h", "4d 21h", "critical"],
     ]);
     expect(result.notice).toBeUndefined();
   });
@@ -110,7 +110,9 @@ describe("view", () => {
     const weekly = { ...limit("wk", 2, 6 * 24 * HOUR + HOUR), seconds: 7 * 24 * 3600 };
     const caption = (options: Partial<DisplayOptions>) =>
       view(snapshot([weekly]), options).limits[0]?.caption;
-    expect(caption({})).toBe("~6d");
+    expect(caption({})).toBe("6d 1h");
+    const scoped = { ...limit("wk", 2, 6 * 24 * HOUR + HOUR, "Fable"), seconds: 7 * 24 * 3600 };
+    expect(view(snapshot([scoped]), { limits: "every" }).limits[0]?.caption).toBe("6d");
     expect(caption({ caption: "pace" })).toBe("lasts");
     expect(caption({ caption: "none" })).toBeUndefined();
     expect(view(snapshot([weekly]), { pace: false }).limits[0]?.paceDetail).toBeUndefined();
