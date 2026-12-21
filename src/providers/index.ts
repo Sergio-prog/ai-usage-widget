@@ -5,7 +5,13 @@ import { readCodex } from "./codex";
 import { readCopilot } from "./copilot";
 import { readOpenCodeGo } from "./opencode-go";
 
-export type ReadOptions = { signal: AbortSignal; now: number; force: boolean; claudeLive: boolean };
+export type ReadOptions = {
+  signal: AbortSignal;
+  now: number;
+  interval: number;
+  force: boolean;
+  claudeLive: boolean;
+};
 
 export type Provider = {
   id: ProviderId;

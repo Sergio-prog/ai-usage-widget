@@ -26,7 +26,7 @@ export default function AIUsageWidget() {
   const [{ style, amount, limits, rotation, colors, caption, pace }] = useState(() =>
     getPreferenceValues<Preferences.Widgets.AiUsage>(),
   );
-  const { entries, hasProviders, isLoading, now, refreshNow } = useUsage();
+  const { entries, hasProviders, interval, isLoading, now, refreshNow } = useUsage();
   const offset = useRotation(Number(rotation));
 
   const commonActions = (
@@ -55,7 +55,7 @@ export default function AIUsageWidget() {
 
   return renderCard(style, {
     usage: entries.map(({ provider, snapshot }) =>
-      describeUsage(provider, snapshot, { now, amount, limits, caption, pace }),
+      describeUsage(provider, snapshot, { now, interval, amount, limits, caption, pace }),
     ),
     amount,
     offset,

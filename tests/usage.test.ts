@@ -65,7 +65,13 @@ describe("ordering", () => {
 describe("view", () => {
   const provider = PROVIDERS[0]!;
   const view = (value: Snapshot, options: Partial<DisplayOptions> = {}) =>
-    describeUsage(provider, value, { now: NOW, amount: "used", limits: "all", ...options });
+    describeUsage(provider, value, {
+      now: NOW,
+      interval: 5 * MINUTE,
+      amount: "used",
+      limits: "all",
+      ...options,
+    });
   const both = snapshot([limit("5h", 12, HOUR), limit("wk", 92, 117 * HOUR)]);
 
   test("shows both limits with their resets and severity", () => {
@@ -139,6 +145,14 @@ describe("view", () => {
 
   test("marks an old reading even without a problem", () => {
     expect(view(snapshot([limit("wk", 5, 90 * HOUR)]), { now: NOW + HOUR }).notice).toBe("Updated 1h ago");
+  });
+
+  test("lets a reading age with the refresh interval before marking it", () => {
+    const hourly = { now: NOW + 2 * HOUR, interval: HOUR };
+    expect(view(snapshot([limit("wk", 5, 90 * HOUR)]), hourly).notice).toBeUndefined();
+    expect(view(snapshot([limit("wk", 5, 90 * HOUR)]), { ...hourly, now: NOW + 4 * HOUR }).notice).toBe(
+      "Updated 4h ago",
+    );
   });
 
   test("shows no number when signed out", () => {

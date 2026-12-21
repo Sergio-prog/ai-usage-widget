@@ -1,5 +1,7 @@
 import { get } from "node:https";
 import type { IncomingMessage } from "node:http";
+import { promisify } from "node:util";
+import { gunzip } from "node:zlib";
 import { UsageError } from "../usage";
 
 const TIMEOUT = 10_000;
@@ -43,16 +45,25 @@ async function request(url: string, headers: Record<string, string>, signal: Abo
   try {
     const response = await send(url, {
       agent: false as const,
-      headers: { Accept: "application/json", "User-Agent": USER_AGENT, ...headers },
+      headers: {
+        Accept: "application/json",
+        "Accept-Encoding": "gzip",
+        "User-Agent": USER_AGENT,
+        ...headers,
+      },
       signal: AbortSignal.any([signal, AbortSignal.timeout(TIMEOUT)]),
     });
-    response.setEncoding("utf8");
-    let body = "";
-    for await (const chunk of response) body += chunk;
+    const chunks: Buffer[] = [];
+    for await (const chunk of response) chunks.push(chunk);
+    const body = await decodeBody(Buffer.concat(chunks), response.headers["content-encoding"]);
     return { status: response.statusCode ?? 0, body, retryAfter: response.headers["retry-after"] };
   } catch {
     throw new UsageError("offline", "Couldn't reach the provider");
   }
+}
+
+export async function decodeBody(body: Buffer, encoding: string | undefined): Promise<string> {
+  return (encoding === "gzip" ? await promisify(gunzip)(body) : body).toString("utf8");
 }
 
 function send(url: string, options: Parameters<typeof get>[1]): Promise<IncomingMessage> {

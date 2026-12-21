@@ -1,4 +1,4 @@
-import { hasReset, MINUTE, UsageError, type LimitWindow, type Reading } from "../usage";
+import { hasReset, UsageError, type LimitWindow, type Reading } from "../usage";
 import { createWindow, FIVE_HOURS, isWindow, parseTimestamp, WEEK } from "../windows";
 import { readHomeJson } from "./files";
 import { readKeychainItem } from "./keychain";
@@ -7,7 +7,6 @@ import type { ReadOptions } from "./index";
 
 const USAGE_URL = "https://api.anthropic.com/api/oauth/usage";
 const KEYCHAIN_SERVICE = "Claude Code-credentials";
-const SAVED_USAGE_LIFETIME = 5 * MINUTE;
 
 type ClaudeWindow = { utilization?: number | null; resets_at?: string | null } | null;
 type ClaudeLimit = {
@@ -23,12 +22,18 @@ export type ClaudeState = {
 };
 type ClaudeCredentials = { claudeAiOauth?: { accessToken?: string; expiresAt?: number } };
 
-export async function readClaude({ signal, now, force, claudeLive }: ReadOptions): Promise<Reading> {
+export async function readClaude({
+  signal,
+  now,
+  interval,
+  force,
+  claudeLive,
+}: ReadOptions): Promise<Reading> {
   const state = await readHomeJson<ClaudeState>(".claude.json");
   if (!state?.oauthAccount) throw new UsageError("signedOut", "Sign in with Claude Code");
 
   const saved = parseSavedUsage(state);
-  if (saved && (!claudeLive || (!force && isCurrent(saved, now)))) return saved;
+  if (saved && (!claudeLive || (!force && isCurrent(saved, now, interval)))) return saved;
   if (!claudeLive) throw new UsageError("unsupported", "Claude Code hasn't saved any limits yet");
 
   try {
@@ -82,10 +87,8 @@ function parseScopedLimit(limit: ClaudeLimit): LimitWindow | undefined {
   });
 }
 
-function isCurrent(reading: Reading, now: number): boolean {
-  return (
-    now - reading.takenAt < SAVED_USAGE_LIFETIME && !reading.windows.some((window) => hasReset(window, now))
-  );
+function isCurrent(reading: Reading, now: number, interval: number): boolean {
+  return now - reading.takenAt < interval && !reading.windows.some((window) => hasReset(window, now));
 }
 
 function planName(state: ClaudeState): string | undefined {

@@ -174,7 +174,6 @@
       "name": "ai-usage",
       "title": "AI Usage",
       "description": "See how much of each AI subscription is used and when its limits reset, most consumed first.",
-      "interval": "1h",
       "preferences": [
         {
           "name": "style",
@@ -294,7 +293,6 @@
       "name": "token-trend",
       "title": "AI Tokens",
       "description": "Chart the tokens Claude Code and Codex used each day, from their logs on this Mac.",
-      "interval": "1h",
       "preferences": [
         {
           "name": "days",
@@ -434,6 +432,32 @@
       "default": false
     },
     {
+      "name": "refreshInterval",
+      "type": "dropdown",
+      "title": "Refresh",
+      "description": "How often limits are checked and the Claude Code and Codex logs rescanned. Less often uses less energy.",
+      "required": false,
+      "default": "10",
+      "data": [
+        {
+          "title": "Every 10 Minutes",
+          "value": "10"
+        },
+        {
+          "title": "Every 20 Minutes",
+          "value": "20"
+        },
+        {
+          "title": "Every 30 Minutes",
+          "value": "30"
+        },
+        {
+          "title": "Every Hour",
+          "value": "60"
+        }
+      ]
+    },
+    {
       "name": "claudeLive",
       "type": "checkbox",
       "title": "Claude",
@@ -447,7 +471,7 @@
       "type": "checkbox",
       "title": "Prices",
       "label": "Estimate API prices",
-      "description": "Downloads LiteLLM's public model price list from GitHub at most once a day. Nothing about you is sent.",
+      "description": "Downloads LiteLLM's public model price list from GitHub about once a week, sooner for a model it doesn't know yet. Nothing about you is sent.",
       "required": false,
       "default": true
     }

@@ -3,9 +3,10 @@ import { appendFileSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "n
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { formatTokens } from "../src/tokens/counts";
-import { EMPTY_LEDGER, ledgerEntries, updateLedger, type SourceRoot } from "../src/tokens/ledger";
+import { findLogs, type SourceRoot } from "../src/tokens/find-logs";
+import { EMPTY_LEDGER, hasRead, ledgerEntries, updateLedger, type Ledger } from "../src/tokens/ledger";
 import { parseCodexLine, type CodexCursor } from "../src/tokens/parse";
-import { costOf, describeCost, pickPrices } from "../src/tokens/prices";
+import { costOf, describeCost, needsPrices, pickPrices } from "../src/tokens/prices";
 import { createLineReader } from "../src/tokens/read-lines";
 import { periodDays, summarize } from "../src/tokens/summary";
 
@@ -104,6 +105,7 @@ describe("ledger", () => {
     { source: "claude", directory: claudeDir },
     { source: "codex", directory: codexDir },
   ];
+  const scan = (ledger: Ledger) => updateLedger(ledger, findLogs(roots, {}, 0).logs, 0);
 
   test("counts a message once when it appears in several logs and reads only new lines", async () => {
     write(join(claudeDir, "project", "a.jsonl"), [
@@ -114,7 +116,7 @@ describe("ledger", () => {
     write(join(claudeDir, "project", "b", "subagents", "c.jsonl"), [claudeLine("2", 30), "{broken"]);
     write(join(codexDir, "2026", "01", "15", "rollout.jsonl"), codexLines([100, 300]));
 
-    const first = await updateLedger(EMPTY_LEDGER, roots, 0);
+    const first = await scan(EMPTY_LEDGER);
     const summaries = summarize(ledgerEntries(first), [DAY]);
     const claude = summaries.find(({ source }) => source === "claude");
     const codex = summaries.find(({ source }) => source === "codex");
@@ -131,16 +133,67 @@ describe("ledger", () => {
       join(claudeDir, "project", "a.jsonl"),
       `${claudeLine("3", 20, "claude-other")}\n{"partial`,
     );
-    const second = await updateLedger(first, roots, 0);
+    const second = await scan(first);
     const updated = summarize(ledgerEntries(second), [DAY]).find(({ source }) => source === "claude");
     expect(updated?.total.counts.output).toBe(100);
     expect(updated?.models.map(({ name }) => name)).toEqual(["claude-test-1", "claude-other"]);
   });
 
   test("leaves out days outside the period", async () => {
-    const ledger = await updateLedger(EMPTY_LEDGER, roots, 0);
+    const ledger = await scan(EMPTY_LEDGER);
     expect(summarize(ledgerEntries(ledger), ["2026-01-14"])).toEqual([]);
   });
+
+  test("sums each source, day and model into one entry", async () => {
+    const ledger = await scan(EMPTY_LEDGER);
+    const entries = ledgerEntries(ledger);
+    const keys = entries.map(({ source, day, model }) => `${source}|${day}|${model}`);
+    expect(new Set(keys).size).toBe(keys.length);
+    expect(entries.find(({ model }) => model === "claude-test-1")?.counts.output).toBe(80);
+  });
+
+  test("returns the same ledger when no log changed, so it isn't saved again", async () => {
+    const ledger = await scan(EMPTY_LEDGER);
+    expect(await scan(ledger)).toBe(ledger);
+    write(join(claudeDir, "project", "d.jsonl"), [claudeLine("4", 1)]);
+    expect(await scan(ledger)).not.toBe(ledger);
+  });
+});
+
+test("finds new, nested and removed logs while reusing unchanged folders", () => {
+  const directory = join(root, "listing");
+  const roots: SourceRoot[] = [{ source: "claude", directory }];
+  const find = (known = {}) => {
+    const { logs, ...found } = findLogs(roots, known, 0);
+    return { ...found, paths: logs.map(({ path }) => path).sort() };
+  };
+  const old = join(directory, "old", "a.jsonl");
+  write(old, ["{}"]);
+  write(join(directory, "old", "notes.txt"), ["skipped"]);
+  const first = find();
+  expect(first.paths).toEqual([old]);
+  expect(find(first.folders)).toEqual(first);
+  expect(find(first.folders).folders).toBe(first.folders);
+
+  appendFileSync(old, "{}\n");
+  const grown = find(first.folders);
+  expect(grown.folders).toBe(first.folders);
+  expect(grown.fingerprint).not.toBe(first.fingerprint);
+
+  const added = join(directory, "new", "deep", "b.jsonl");
+  write(added, ["{}"]);
+  const second = find(grown.folders);
+  expect(second.paths).toEqual([added, old]);
+  expect(second.folders[join(directory, "old")]).toBe(first.folders[join(directory, "old")]!);
+
+  rmSync(join(directory, "old"), { recursive: true });
+  expect(find(second.folders).paths).toEqual([added]);
+  expect(findLogs([{ source: "codex", directory: join(root, "missing") }], {}, 0).logs).toEqual([]);
+});
+
+test("asks for another read when a log couldn't be read", async () => {
+  const log = { source: "claude" as const, path: join(root, "gone.jsonl"), size: 10, mtimeMs: 1 };
+  expect(hasRead(await updateLedger(EMPTY_LEDGER, [log], 0), [log])).toBe(false);
 });
 
 test("formats token counts compactly", () => {
@@ -180,6 +233,20 @@ describe("prices", () => {
     expect(list["model-b"]).toBeNull();
     expect(list["model-c"]).toBeNull();
     expect(costOf(counts, list["model-a"]!)).toBeCloseTo(1 + 1 + 1 + 0.4 + 0.3);
+  });
+
+  test("downloads the list weekly, daily for unpriced models and at most hourly", () => {
+    const hour = 3_600_000;
+    const price = list["model-a"]!;
+    const saved = { fetchedAt: NOW, prices: { a: price, b: null } };
+    expect(needsPrices(undefined, [], NOW)).toBe(false);
+    expect(needsPrices(undefined, ["a"], NOW)).toBe(true);
+    expect(needsPrices(saved, ["a"], NOW + 6 * 24 * hour)).toBe(false);
+    expect(needsPrices(saved, ["a"], NOW + 7 * 24 * hour)).toBe(true);
+    expect(needsPrices(saved, ["a", "b"], NOW + 24 * hour)).toBe(true);
+    expect(needsPrices(saved, ["new"], NOW)).toBe(true);
+    expect(needsPrices({ ...saved, triedAt: NOW }, ["new"], NOW + hour / 2)).toBe(false);
+    expect(needsPrices({ ...saved, triedAt: NOW }, ["new"], NOW + hour)).toBe(true);
   });
 
   test("marks totals that leave out models without a price", () => {

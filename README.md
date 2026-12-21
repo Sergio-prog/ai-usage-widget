@@ -55,10 +55,11 @@ A per-model limit, such as Claude's weekly Fable limit, joins the widget at 75% 
 | Pace | On. Off hides every pace estimate |
 | Providers | Codex and Claude are on; Copilot, Antigravity and OpenCode Go are off |
 | Ask Anthropic when the saved limits are old | On. Turn it off to never read the Keychain |
+| Refresh | Every 10 minutes. Also 20 or 30 minutes, or hourly |
 | Menu Bar Text | The fullest limit, weekly · 5-hour, the fullest of each provider, or the icon only |
 | Menu Bar Provider | The most used one, or a provider you pick |
 | Chart | Cost at API prices, tokens, tokens by type or none, plus which token details to list |
-| Estimate API prices | On. Downloads LiteLLM's public price list once a day |
+| Estimate API prices | On. Downloads LiteLLM's public price list about once a week |
 | Count cache reads | Off, so the AI Tokens chart follows fresh input and output rather than cache hits |
 
 Style, Limits, Under Each Limit, Auto-Scroll and Count cache reads are in each widget's settings, Menu Bar Text and Provider in the menu bar command's, Chart in the AI Usage command's, the rest in the extension's.
@@ -70,12 +71,12 @@ Rings and dials show two limits on a third-width card and four from two-thirds w
 | Provider | Where the limits come from |
 | --- | --- |
 | Codex | `chatgpt.com`, with the sign-in in `~/.codex/auth.json` |
-| Claude | The limits Claude Code saves in `~/.claude.json`. If they are over 5 minutes old, or you refresh by hand, `api.anthropic.com` with Claude Code's Keychain sign-in |
+| Claude | The limits Claude Code saves in `~/.claude.json`. If they are older than the refresh interval, or you refresh by hand, `api.anthropic.com` with Claude Code's Keychain sign-in |
 | Copilot | `api.github.com`, with the GitHub CLI sign-in (`gh auth login`) |
 | Antigravity | The Antigravity CLI's `agy usage --json`, which reports the quota without spending it |
 | OpenCode Go | `opencode.ai`, with the key in `~/.local/share/opencode/auth.json` |
 | Token counts | Claude Code's logs in `~/.claude/projects` and Codex's in `~/.codex/sessions`. Nothing is sent anywhere |
-| API prices | [LiteLLM's price list](https://github.com/BerriAI/litellm/blob/main/model_prices_and_context_window.json), downloaded at most once a day. Models without a price are left out and the total is marked with `+` |
+| API prices | [LiteLLM's price list](https://github.com/BerriAI/litellm/blob/main/model_prices_and_context_window.json), downloaded about once a week, daily while a model you use has no price. Models without a price are left out and the total is marked with `+` |
 
 Credentials are only read, sent only to their own provider, and never stored, logged or renewed. When a sign-in expires, run that provider's CLI once.
 
@@ -85,7 +86,7 @@ The providers don't document these endpoints and can change them.
 
 ## How it stays light
 
-Results are cached for 5 minutes, and a hidden widget refreshes once an hour. Errors back off from 5 minutes to an hour, and `Retry-After` is respected even for a manual refresh.
+Limits are checked and logs rescanned once per refresh interval, 10 minutes by default, and all commands and widgets share the results. The menu bar wakes every 10 minutes and exits at once when nothing is due. Widgets run only while they are on screen. A reading is marked old after three missed refreshes, and at least 20 minutes. Errors back off from the interval to an hour, and `Retry-After` is respected even for a manual refresh.
 
 It reads providers directly rather than through the CodexBar CLI, which starts a whole Claude Code session to get Claude's limits. Measured on 14 December 2026 with CodexBar 0.60.3:
 
@@ -98,7 +99,9 @@ It reads providers directly rather than through the CodexBar CLI, which starts a
 
 These are single runs. Its other Claude sources weren't measured because they can trigger Keychain prompts.
 
-Token counts are read incrementally. The first scan of 1.5 GB of logs took 4 s, 1.4 s of CPU and 93 MB of memory; later scans read only the new lines and take about 15 ms. Messages that appear in several logs are counted once. The index keeps 31 days and is about 1 MB.
+Token counts are read incrementally. The first scan of 1.5 GB of logs took 4 s, 1.4 s of CPU and 93 MB of memory; later scans read only the new lines and take about 15 ms. Messages that appear in several logs are counted once. The index keeps 31 days and is about 1 MB, rewritten only when a log changed. Folders that haven't changed aren't listed again, and when no log changed the index isn't opened at all. Between scans the commands read a summary of about 10 KB.
+
+Raycast starts a new worker for every background run, which costs about 60 ms of CPU before any extension code runs. A menu bar refresh takes about 95 ms in total, against 165 ms in 0.4.1.
 
 ## Contributing
 

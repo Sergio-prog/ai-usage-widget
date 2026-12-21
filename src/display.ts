@@ -25,6 +25,7 @@ export type LimitSelection = "all" | "fullest" | "fiveHour" | "weekly" | "every"
 export type Caption = "reset" | "pace" | "none";
 export type DisplayOptions = {
   now: number;
+  interval: number;
   amount: Amount;
   limits: LimitSelection;
   caption?: Caption;
@@ -68,7 +69,7 @@ const PROBLEM_LABELS: Record<ProblemKind, string> = {
 
 export function describeUsage(provider: Provider, snapshot: Snapshot, options: DisplayOptions): UsageView {
   const { reading, problem } = snapshot;
-  const { now, amount } = options;
+  const { now, interval, amount } = options;
   if (!reading) {
     const notice = problem?.message ?? "No reading yet";
     const status = problem ? PROBLEM_LABELS[problem.kind] : notice;
@@ -76,7 +77,7 @@ export function describeUsage(provider: Provider, snapshot: Snapshot, options: D
   }
 
   const age = `Updated ${formatAge(reading.takenAt, now)}`;
-  const outdated = problem !== undefined || isStale(snapshot, now);
+  const outdated = problem !== undefined || isStale(snapshot, now, interval);
   const notice = outdated ? [problem?.message, age].filter(Boolean).join(". ") : undefined;
   const brief = outdated
     ? [problem && PROBLEM_LABELS[problem.kind], formatAge(reading.takenAt, now)].filter(Boolean).join(" · ")

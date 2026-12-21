@@ -53,6 +53,7 @@ export default function AIUsageCommand() {
   const views = usage.entries.map(({ provider, snapshot }) =>
     describeUsage(provider, snapshot, {
       now: usage.now,
+      interval: usage.interval,
       amount: settings.amount,
       limits: "every",
       pace: settings.pace,

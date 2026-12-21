@@ -1,5 +1,15 @@
 # Changelog
 
+## Unreleased
+
+- Add the Refresh setting: check limits and rescan logs every 10, 20 or 30 minutes or hourly, 10 by default.
+- Use about 40% less CPU per menu bar refresh, and exit at once when nothing is due.
+- Stop refreshing hidden widgets every hour. Raycast runs them again when they appear.
+- List only the log folders that changed, and open the 1 MB log index only when a log changed.
+- Download the price list compressed (0.3 MB instead of 6.2 MB) and about once a week instead of daily.
+- Rescan logs while the AI Tokens widget stays on screen, and at midnight.
+- Mark a reading old after three missed refreshes, and never before 20 minutes.
+
 ## 0.4.1 - 2026-12-21
 
 - Show the time until reset without `~`, as `6d 20h` when it fits and `6d` when not.

@@ -1,15 +1,16 @@
 import { expect, test } from "bun:test";
 import type { Provider } from "../src/providers";
-import { canForce, isDue, refresh, REFRESH_INTERVAL } from "../src/refresh";
+import { canForce, dueAt, isDue, refresh } from "../src/refresh";
 import { MINUTE, UsageError, type Reading, type Snapshot } from "../src/usage";
 
 const NOW = Date.parse("2026-01-15T12:00:00Z");
+const INTERVAL = 5 * MINUTE;
 
 function reading(takenAt: number, resetsAt = NOW + 60 * MINUTE): Reading {
   return { takenAt, windows: [{ id: "5h", label: "5h", name: "5-hour limit", usedPercent: 10, resetsAt }] };
 }
 
-function run(result: Reading | Error, previous?: Snapshot) {
+function run(result: Reading | Error, previous?: Snapshot, interval = INTERVAL) {
   const provider: Provider = {
     id: "codex",
     name: "Codex",
@@ -22,17 +23,36 @@ function run(result: Reading | Error, previous?: Snapshot) {
     },
   };
   const signal = new AbortController().signal;
-  return refresh(provider, previous, { signal, now: NOW, force: false, claudeLive: true });
+  return refresh(provider, previous, { signal, now: NOW, interval, force: false, claudeLive: true });
 }
 
 test("waits for the interval, or for a limit to reset", async () => {
   const fresh = await run(reading(NOW));
-  expect(isDue(fresh, NOW + MINUTE)).toBe(false);
-  expect(isDue(fresh, NOW + REFRESH_INTERVAL)).toBe(true);
-  expect(isDue(undefined, NOW)).toBe(true);
+  expect(isDue(fresh, NOW + MINUTE, INTERVAL)).toBe(false);
+  expect(isDue(fresh, NOW + INTERVAL, INTERVAL)).toBe(true);
+  expect(isDue(undefined, NOW, INTERVAL)).toBe(true);
 
   const resettingSoon = await run(reading(NOW, NOW + MINUTE));
-  expect(isDue(resettingSoon, NOW + 2 * MINUTE)).toBe(true);
+  expect(dueAt(resettingSoon, INTERVAL)).toBe(NOW + MINUTE);
+  expect(isDue(resettingSoon, NOW + 2 * MINUTE, INTERVAL)).toBe(true);
+});
+
+test("follows a changed interval and accepts a background run that comes a little early", async () => {
+  const fresh = await run(reading(NOW), undefined, 60 * MINUTE);
+  expect(isDue(fresh, NOW + 10 * MINUTE, 10 * MINUTE)).toBe(true);
+  expect(isDue(fresh, NOW + 9 * MINUTE, 10 * MINUTE)).toBe(true);
+  expect(isDue(fresh, NOW + 5 * MINUTE, 10 * MINUTE)).toBe(false);
+});
+
+test("waits out a failure's backoff even when the interval is shorter", async () => {
+  const failed = await run(new UsageError("offline", "Offline"), undefined, 30 * MINUTE);
+  expect(isDue(failed, NOW + 10 * MINUTE, 5 * MINUTE)).toBe(false);
+  expect(isDue(failed, NOW + 30 * MINUTE, 5 * MINUTE)).toBe(true);
+});
+
+test("retries on the background run that lands on the backoff", async () => {
+  const failed = await run(new UsageError("offline", "Offline"), undefined, 10 * MINUTE);
+  expect(isDue(failed, NOW + 10 * MINUTE - 500, 10 * MINUTE)).toBe(true);
 });
 
 test("backs off after repeated errors and keeps the last reading", async () => {
@@ -42,7 +62,7 @@ test("backs off after repeated errors and keeps the last reading", async () => {
     snapshot = await run(new UsageError("offline", "Offline"), snapshot);
     delays.push((snapshot.nextCheckAt - NOW) / MINUTE);
   }
-  expect(delays).toEqual([5, 10, 20, 40, 60, 60]);
+  expect(delays).toEqual([4, 9, 19, 39, 59, 59]);
   expect(snapshot.reading?.takenAt).toBe(NOW);
 });
 

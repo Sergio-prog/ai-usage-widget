@@ -8,6 +8,12 @@ export type Price = {
   cacheWriteLong: number;
 };
 export type PriceList = Record<string, Price | null>;
+export type SavedPrices = { fetchedAt: number; triedAt?: number; prices: PriceList };
+
+const HOUR = 3_600_000;
+const RETRY_AFTER = HOUR;
+const UNPRICED_LIFETIME = 24 * HOUR;
+const LIFETIME = 7 * UNPRICED_LIFETIME;
 
 type LiteLlmEntry = {
   input_cost_per_token?: number;
@@ -16,6 +22,15 @@ type LiteLlmEntry = {
   cache_creation_input_token_cost?: number;
   cache_creation_input_token_cost_above_1hr?: number;
 };
+
+export function needsPrices(saved: SavedPrices | undefined, models: string[], now: number): boolean {
+  if (models.length === 0) return false;
+  if (!saved) return true;
+  if (now - (saved.triedAt ?? 0) < RETRY_AFTER) return false;
+  if (models.some((model) => !(model in saved.prices))) return true;
+  const lifetime = models.some((model) => saved.prices[model] === null) ? UNPRICED_LIFETIME : LIFETIME;
+  return now - saved.fetchedAt >= lifetime;
+}
 
 export function pickPrices(payload: unknown, models: string[]): PriceList {
   const table = (payload ?? {}) as Record<string, LiteLlmEntry | undefined>;

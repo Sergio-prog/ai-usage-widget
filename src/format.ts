@@ -4,6 +4,8 @@ export type Amount = "used" | "left";
 
 const HOUR = 60 * MINUTE;
 const DAY = 24 * HOUR;
+const WEEKDAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sept", "Oct", "Nov", "Dec"];
 
 export function measure(window: LimitWindow, amount: Amount): number {
   return amount === "used" ? window.usedPercent : Math.max(0, 100 - window.usedPercent);
@@ -26,10 +28,9 @@ export function formatDuration(milliseconds: number): string {
 
 export function formatClock(timestamp: number, now: number): string {
   const date = new Date(Math.round(timestamp / MINUTE) * MINUTE);
-  const time = date.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" });
+  const time = [date.getHours(), date.getMinutes()].map((part) => String(part).padStart(2, "0")).join(":");
   if (date.toDateString() === new Date(now).toDateString()) return time;
-  const day = date.toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" });
-  return `${day}, ${time}`;
+  return `${WEEKDAYS[date.getDay()]} ${date.getDate()} ${MONTHS[date.getMonth()]}, ${time}`;
 }
 
 export function formatAge(timestamp: number, now: number): string {

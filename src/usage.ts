@@ -34,6 +34,8 @@ export type Severity = "normal" | "warning" | "critical";
 export const MINUTE = 60_000;
 export const STALE_AFTER = 20 * MINUTE;
 
+const STALE_AFTER_REFRESHES = 3;
+
 const WARNING_PERCENT = 75;
 const CRITICAL_PERCENT = 90;
 
@@ -57,8 +59,9 @@ export function hasReset(window: LimitWindow, now: number): boolean {
   return window.resetsAt !== undefined && window.resetsAt <= now;
 }
 
-export function isStale(snapshot: Snapshot, now: number): boolean {
-  return snapshot.reading !== undefined && now - snapshot.reading.takenAt > STALE_AFTER;
+export function isStale(snapshot: Snapshot, now: number, interval: number): boolean {
+  const staleAfter = Math.max(STALE_AFTER, STALE_AFTER_REFRESHES * interval);
+  return snapshot.reading !== undefined && now - snapshot.reading.takenAt > staleAfter;
 }
 
 export function headlineWindows(reading: Reading): LimitWindow[] {

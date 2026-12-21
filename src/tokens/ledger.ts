@@ -1,11 +1,10 @@
-import { readdir, readFile, rename, stat, writeFile } from "node:fs/promises";
-import { join } from "node:path";
-import { addCounts, type TokenCounts } from "./counts";
+import { readFile, rename, writeFile } from "node:fs/promises";
+import { addCounts, NO_TOKENS, type TokenCounts } from "./counts";
+import type { LogFile, TokenSource } from "./find-logs";
 import { localDay, parseClaudeLine, parseCodexLine, type CodexCursor } from "./parse";
 import { createLineReader } from "./read-lines";
 
-export type TokenSource = "claude" | "codex";
-export type SourceRoot = { source: TokenSource; directory: string };
+export type { TokenSource } from "./find-logs";
 export type TokenEntry = { source: TokenSource; day: string; model: string; counts: TokenCounts };
 
 type Row = [
@@ -34,55 +33,66 @@ const MARKERS: Record<TokenSource, string[]> = {
 
 export const EMPTY_LEDGER: Ledger = { version: 2, files: {} };
 
-export async function updateLedger(ledger: Ledger, roots: SourceRoot[], since: number): Promise<Ledger> {
+export async function updateLedger(ledger: Ledger, logs: LogFile[], since: number): Promise<Ledger> {
   const firstDay = localDay(since);
   const files: Record<string, FileState> = {};
   const readMatchingLines = createLineReader();
-  for (const { source, directory } of roots) {
-    for (const path of await listLogs(directory)) {
-      const info = await stat(path).catch(() => undefined);
-      if (!info || info.mtimeMs < since) continue;
-      const known = ledger.files[path];
-      if (known && known.size === info.size && known.mtimeMs === info.mtimeMs) {
-        files[path] = known;
-        continue;
-      }
-      const resumes = known !== undefined && known.source === source && info.size >= known.offset;
-      const state: FileState = resumes
-        ? { ...known, rows: { ...known.rows }, cursor: known.cursor && { ...known.cursor } }
-        : { source, size: 0, mtimeMs: 0, offset: 0, cursor: source === "codex" ? {} : undefined, rows: {} };
-      const offset = await readMatchingLines(path, state.offset, MARKERS[source], (line) =>
-        addLine(state, line),
-      ).catch(() => undefined);
-      if (offset === undefined) {
-        if (known) files[path] = known;
-        continue;
-      }
-      state.offset = offset;
-      state.size = info.size;
-      state.mtimeMs = info.mtimeMs;
-      state.rows = Object.fromEntries(Object.entries(state.rows).filter(([, [day]]) => day >= firstDay));
-      files[path] = state;
+  let changed = false;
+  for (const log of logs) {
+    const { source, path, size, mtimeMs } = log;
+    const known = ledger.files[path];
+    if (known && isRead(known, log)) {
+      files[path] = known;
+      continue;
     }
+    const resumes = known !== undefined && known.source === source && size >= known.offset;
+    const state: FileState = resumes
+      ? { ...known, rows: { ...known.rows }, cursor: known.cursor && { ...known.cursor } }
+      : { source, size: 0, mtimeMs: 0, offset: 0, cursor: source === "codex" ? {} : undefined, rows: {} };
+    const offset = await readMatchingLines(path, state.offset, MARKERS[source], (line) =>
+      addLine(state, line),
+    ).catch(() => undefined);
+    if (offset === undefined) {
+      if (known) files[path] = known;
+      continue;
+    }
+    Object.assign(state, { offset, size, mtimeMs });
+    state.rows = Object.fromEntries(Object.entries(state.rows).filter(([, [day]]) => day >= firstDay));
+    files[path] = state;
+    changed = true;
   }
-  return { version: 2, files };
+  const unchanged = !changed && Object.keys(files).length === Object.keys(ledger.files).length;
+  return unchanged ? ledger : { version: 2, files };
+}
+
+export function hasRead({ files }: Ledger, logs: LogFile[]): boolean {
+  return logs.every((log) => isRead(files[log.path], log));
 }
 
 export function ledgerEntries(ledger: Ledger): TokenEntry[] {
   const seen = new Set<string>();
-  const entries: TokenEntry[] = [];
+  const entries = new Map<string, TokenEntry>();
   for (const { source, rows } of Object.values(ledger.files)) {
-    for (const [key, [day, model, input, output, cacheRead, cacheWrite, cacheWriteLong]] of Object.entries(
-      rows,
-    )) {
+    for (const key in rows) {
       if (source === "claude") {
         if (seen.has(key)) continue;
         seen.add(key);
       }
-      entries.push({ source, day, model, counts: { input, output, cacheRead, cacheWrite, cacheWriteLong } });
+      const [day, model, input, output, cacheRead, cacheWrite, cacheWriteLong] = rows[key]!;
+      const id = `${source}|${day}|${model}`;
+      let entry = entries.get(id);
+      if (!entry) {
+        entry = { source, day, model, counts: { ...NO_TOKENS } };
+        entries.set(id, entry);
+      }
+      entry.counts.input += input;
+      entry.counts.output += output;
+      entry.counts.cacheRead += cacheRead;
+      entry.counts.cacheWrite += cacheWrite;
+      entry.counts.cacheWriteLong += cacheWriteLong;
     }
   }
-  return entries;
+  return [...entries.values()];
 }
 
 export async function loadLedger(path: string): Promise<Ledger> {
@@ -123,7 +133,6 @@ function toRow(day: string, model: string, counts: TokenCounts): Row {
   return [day, model, input, output, cacheRead, cacheWrite, cacheWriteLong];
 }
 
-async function listLogs(directory: string): Promise<string[]> {
-  const names = await readdir(directory, { recursive: true }).catch(() => []);
-  return names.filter((name) => name.endsWith(".jsonl")).map((name) => join(directory, name));
+function isRead(state: FileState | undefined, { source, size, mtimeMs }: LogFile): boolean {
+  return state?.source === source && state.size === size && state.mtimeMs === mtimeMs;
 }

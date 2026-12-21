@@ -1,3 +1,4 @@
+import { gzipSync } from "node:zlib";
 import { describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -5,7 +6,7 @@ import { parseAntigravityUsage } from "../src/providers/antigravity";
 import { parseClaudeUsage, parseSavedUsage } from "../src/providers/claude";
 import { parseCodexUsage, tokenExpiry } from "../src/providers/codex";
 import { parseCopilotUsage, parseGitHubHosts } from "../src/providers/copilot";
-import { parseAnswer, parseRetryAfter } from "../src/providers/http";
+import { decodeBody, parseAnswer, parseRetryAfter } from "../src/providers/http";
 import { parseOpenCodeGoUsage } from "../src/providers/opencode-go";
 import type { UsageError } from "../src/usage";
 import claudeUsage from "./fixtures/claude-usage.json";
@@ -178,4 +179,10 @@ test("turns HTTP answers into known problems", () => {
     "failed",
   ]);
   expect(kindOf(200, "<html>")).toBe("failed");
+});
+
+test("reads plain and compressed answers", async () => {
+  const body = Buffer.from('{"plan":"ж"}');
+  expect(await decodeBody(body, undefined)).toBe('{"plan":"ж"}');
+  expect(await decodeBody(gzipSync(body), "gzip")).toBe('{"plan":"ж"}');
 });

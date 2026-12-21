@@ -22,14 +22,16 @@ export default function MenuBarCommand() {
   const [{ amount, colors, title, provider: shown, pace, prices: showsPrices }] = useState(() =>
     getPreferenceValues<Preferences.MenuBar>(),
   );
-  const { entries, isLoading, now, refreshNow } = useUsage();
+  const { entries, interval, isLoading, now, refreshNow } = useUsage();
   const tokens = useTokens();
   const models = useMemo(() => [...new Set(tokens.entries.map(({ model }) => model))], [tokens.entries]);
   const prices = usePrices(models, showsPrices);
   const today = summarize(tokens.entries, periodDays("today", tokens.now), showsPrices ? prices : {});
   const todayTokens = today.reduce((sum, { total }) => sum + total.total, 0);
   const describe = (limits: LimitSelection) =>
-    entries.map(({ provider, snapshot }) => describeUsage(provider, snapshot, { now, amount, limits, pace }));
+    entries.map(({ provider, snapshot }) =>
+      describeUsage(provider, snapshot, { now, interval, amount, limits, pace }),
+    );
   const views = describe("every");
   const fullest = describe("fullest").flatMap((view) =>
     view.limits.slice(0, 1).map((limit) => ({ view, limit })),
