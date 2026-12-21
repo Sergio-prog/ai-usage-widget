@@ -24,3 +24,12 @@ test("draws a bar with a pace marker and embeds it as an image", () => {
   expect(bar).toContain('x="229"');
   expect(markdownImage(bar, "5h")).toStartWith("![5h](data:image/svg+xml;base64,");
 });
+
+test("draws gridlines at round values under the tallest day and labels every day", () => {
+  const labels = ["1", "2", "3"];
+  const chart = dayChart(labels, [{ name: "Cost", color: "#111111", values: [119, 30, 0] }], String, "light");
+  expect(chart).toContain(">50<");
+  expect(chart).toContain(">100<");
+  expect(chart).not.toContain(">119<");
+  for (const label of labels) expect(chart).toContain(`>${label}</text>`);
+});

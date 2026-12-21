@@ -231,11 +231,10 @@ function drawChart(days, series, format) {
   const y = (value) => height - bottom - (value / ceiling) * plot;
   const slot = (width - left - right) / days.length;
   const barWidth = Math.max(3, slot * 0.62);
-  const labelEvery = days.length > 14 ? 5 : 1;
   let svg = '<svg viewBox="0 0 ' + width + " " + height + '" xmlns="http://www.w3.org/2000/svg">';
   for (let value = 0; value <= ceiling + step / 2; value += step) {
     svg += '<line x1="' + left + '" x2="' + (width - right) + '" y1="' + y(value) + '" y2="' + y(value) + '" stroke="currentColor" stroke-opacity=".1"/>';
-    svg += '<text x="' + (left - 8) + '" y="' + (y(value) + 4) + '" text-anchor="end">' + (value === 0 ? "0" : format(value)) + "</text>";
+    svg += '<text x="' + (left - 8) + '" y="' + (y(value) + 4) + '" text-anchor="end">' + (value === 0 ? "0" : format(value).replace(/\\.00$/, "")) + "</text>";
   }
   days.forEach((day, index) => {
     const x = left + index * slot;
@@ -248,8 +247,8 @@ function drawChart(days, series, format) {
       svg += '<rect x="' + (x + (slot - barWidth) / 2) + '" y="' + base + '" width="' + barWidth + '" height="' + barHeight + '" fill="' + color + '"/>';
     }
     svg += "</g>";
-    const fromEnd = days.length - 1 - index;
-    if (fromEnd % labelEvery === 0) svg += '<text x="' + (x + slot / 2) + '" y="' + (height - 8) + '" text-anchor="middle">' + formatDay(day) + "</text>";
+    const label = days.length > 14 ? String(Number(day.slice(8))) : formatDay(day);
+    svg += '<text x="' + (x + slot / 2) + '" y="' + (height - 8) + '" text-anchor="middle">' + label + "</text>";
   });
   const chart = document.getElementById("chart");
   chart.innerHTML = svg + "</svg>";

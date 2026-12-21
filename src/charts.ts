@@ -7,7 +7,11 @@ const PALETTES: Record<Theme, Palette> = {
   dark: { text: "#E8E8EA", muted: "#8E8E93", track: "#FFFFFF1F", grid: "#FFFFFF17" },
   light: { text: "#1C1C1E", muted: "#6E6E73", track: "#0000001A", grid: "#00000014" },
 };
-const FONT = `font-family="-apple-system, BlinkMacSystemFont, 'Helvetica Neue', sans-serif" font-size="11"`;
+const FONT = `font-family="-apple-system, BlinkMacSystemFont, 'Helvetica Neue', sans-serif"`;
+
+function font(size = 11): string {
+  return `${FONT} font-size="${size}"`;
+}
 const WIDTH = 460;
 
 export function markdownImage(svg: string, alt: string): string {
@@ -20,8 +24,8 @@ export function limitBar(
   marker: number | undefined,
   theme: Theme,
 ): string {
-  const height = 10;
-  const top = 4;
+  const height = 6;
+  const top = 3;
   const { track, text } = PALETTES[theme];
   const filled = fraction === undefined ? 0 : Math.max(fraction > 0 ? height : 0, clamp(fraction) * WIDTH);
   const tick =
@@ -43,16 +47,30 @@ export function dayChart(
   format: (value: number) => string,
   theme: Theme,
 ): string {
-  const height = 150;
-  const top = 22;
+  const height = 160;
+  const top = 24;
   const bottom = 18;
+  const gutter = 44;
   const { muted, grid } = PALETTES[theme];
   const totals = labels.map((_, index) => series.reduce((sum, { values }) => sum + (values[index] ?? 0), 0));
   const highest = Math.max(...totals, 0);
-  const scale = highest > 0 ? (height - top - bottom) / highest : 0;
-  const slot = WIDTH / Math.max(labels.length, 1);
-  const barWidth = Math.max(2, slot * 0.68);
+  const plot = height - top - bottom;
+  const scale = highest > 0 ? plot / highest : 0;
+  const slot = (WIDTH - gutter) / Math.max(labels.length, 1);
+  const barWidth = Math.max(2, slot * 0.66);
   const base = height - bottom;
+  const labelSize = slot < 24 ? 9.5 : 11;
+
+  const gridLines = [0, ...gridSteps(highest)]
+    .map((value) => {
+      const y = round(base - value * scale);
+      const text = value === 0 ? "0" : format(value);
+      return (
+        `<line x1="${gutter}" y1="${y}" x2="${WIDTH}" y2="${y}" stroke="${grid}"/>` +
+        `<text x="${gutter - 6}" y="${y + 4}" text-anchor="end" fill="${muted}" ${font()}>${escape(text)}</text>`
+      );
+    })
+    .join("");
 
   const bars = labels
     .map((_, index) => {
@@ -62,21 +80,17 @@ export function dayChart(
           const size = (values[index] ?? 0) * scale;
           if (size <= 0) return "";
           y -= size;
-          const x = round(index * slot + (slot - barWidth) / 2);
+          const x = round(gutter + index * slot + (slot - barWidth) / 2);
           return `<rect x="${x}" y="${round(y)}" width="${round(barWidth)}" height="${round(size)}" rx="1.5" fill="${color}"/>`;
         })
         .join("");
     })
     .join("");
 
-  const shown = [0, Math.floor((labels.length - 1) / 2), labels.length - 1].filter(
-    (index, position, all) => labels.length > 0 && all.indexOf(index) === position,
-  );
-  const axis = shown
-    .map((index) => {
-      const anchor = index === 0 ? "start" : index === labels.length - 1 ? "end" : "middle";
-      const x = anchor === "start" ? 0 : anchor === "end" ? WIDTH : index * slot + slot / 2;
-      return `<text x="${round(x)}" y="${height - 4}" text-anchor="${anchor}" fill="${muted}" ${FONT}>${escape(labels[index] ?? "")}</text>`;
+  const axis = labels
+    .map((label, index) => {
+      const x = round(gutter + index * slot + slot / 2);
+      return `<text x="${x}" y="${height - 4}" text-anchor="middle" fill="${muted}" ${font(labelSize)}>${escape(label)}</text>`;
     })
     .join("");
 
@@ -85,21 +99,20 @@ export function dayChart(
       ? series
           .map(({ name, color }, index) => {
             const x = WIDTH - (series.length - index) * 92;
-            return `<rect x="${x}" y="4" width="8" height="8" rx="2" fill="${color}"/><text x="${x + 12}" y="12" fill="${muted}" ${FONT}>${escape(name)}</text>`;
+            return `<rect x="${x}" y="4" width="8" height="8" rx="2" fill="${color}"/><text x="${x + 12}" y="12" fill="${muted}" ${font()}>${escape(name)}</text>`;
           })
           .join("")
       : "";
 
-  return svg(
-    WIDTH,
-    height,
-    `<line x1="0" y1="${top}" x2="${WIDTH}" y2="${top}" stroke="${grid}"/>` +
-      `<line x1="0" y1="${base}" x2="${WIDTH}" y2="${base}" stroke="${grid}"/>` +
-      `<text x="0" y="12" fill="${muted}" ${FONT}>${escape(format(highest))}</text>` +
-      legend +
-      bars +
-      axis,
-  );
+  return svg(WIDTH, height, gridLines + legend + bars + axis);
+}
+
+function gridSteps(highest: number): number[] {
+  if (!(highest > 0)) return [];
+  const half = highest / 2;
+  const power = 10 ** Math.floor(Math.log10(half));
+  const step = [5, 2, 1].map((multiple) => multiple * power).find((value) => value <= half) ?? power;
+  return Array.from({ length: Math.floor(highest / step) }, (_, index) => (index + 1) * step);
 }
 
 function svg(width: number, height: number, body: string): string {

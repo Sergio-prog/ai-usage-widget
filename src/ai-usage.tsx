@@ -16,7 +16,7 @@ import { limitColor } from "./colors";
 import { describeUsage, type UsageView } from "./display";
 import { formatAge } from "./format";
 import { openReport } from "./open-report";
-import { TokenLabels } from "./token-details";
+import { tokenMarkdown } from "./token-details";
 import { periodDays, summarize, type Period, type SourceSummary } from "./tokens/summary";
 import { usePrices } from "./tokens/use-prices";
 import { useTokens } from "./tokens/use-tokens";
@@ -43,6 +43,12 @@ export default function AIUsageCommand() {
   const shownPrices = settings.prices ? prices : {};
   const summaries = summarize(tokens.entries, days, shownPrices);
   const theme: Theme = environment.appearance === "light" ? "light" : "dark";
+
+  const updated = (view: UsageView) => {
+    const takenAt = usage.entries.find(({ provider }) => provider.id === view.provider.id)?.snapshot.reading
+      ?.takenAt;
+    return takenAt ? `_Updated ${formatAge(takenAt, usage.now)}_` : undefined;
+  };
 
   const views = usage.entries.map(({ provider, snapshot }) =>
     describeUsage(provider, snapshot, {
@@ -88,8 +94,7 @@ export default function AIUsageCommand() {
             }
             detail={
               <List.Item.Detail
-                markdown={detailMarkdown(view, summary, days, period, settings, theme)}
-                metadata={detailMetadata(view, summary, settings, usage.entries, usage.now)}
+                markdown={detailMarkdown(view, summary, days, period, settings, theme, updated(view))}
               />
             }
             actions={
@@ -147,6 +152,7 @@ function detailMarkdown(
   period: Period,
   settings: Settings,
   theme: Theme,
+  updated: string | undefined,
 ): string {
   const title = `## ${[view.provider.name, view.plan].filter(Boolean).join(" · ")}`;
   const limits = view.limits.map((limit) => {
@@ -162,51 +168,29 @@ function detailMarkdown(
     ].join("\n\n");
   });
   const notice = view.notice ? [`> ${view.notice}`] : [];
-  const chart =
-    settings.chart === "none" || !summary ? [] : chartSection(view, summary, days, period, settings, theme);
-  return [title, ...notice, ...limits, ...chart].join("\n\n");
+  const tokens = summary ? tokenSection(view, summary, days, period, settings, theme) : [];
+  return [title, ...notice, ...limits, ...tokens, updated].filter(Boolean).join("\n\n");
 }
 
-function chartSection(
+function tokenSection(
   view: UsageView,
   summary: SourceSummary,
   days: string[],
   period: Period,
   settings: Settings,
   theme: Theme,
-): string[] {
+): (string | undefined)[] {
   const heading = `### ${PERIODS.find(({ value }) => value === period)?.title ?? ""}`;
-  if (period === "today") return [heading, "_Pick 7 or 30 days to see a chart._"];
-  const metric = settings.chart === "none" ? "cost" : settings.chart;
+  const totals = tokenMarkdown(summary.total, {
+    cost: settings.showCost,
+    types: settings.showTypes,
+    cacheRate: settings.showCacheRate,
+  });
+  const topModel = summary.models[0] && `Top model: ${summary.models[0].name}`;
+  if (settings.chart === "none") return [heading, totals, topModel];
+  if (period === "today") return [heading, totals, topModel, "_Pick 7 or 30 days to see a chart._"];
   const group = { name: view.provider.name, color: view.provider.color, days: summary.days };
-  return [heading, chartMarkdown(days, [group], metric, theme)];
-}
-
-function detailMetadata(
-  view: UsageView,
-  summary: SourceSummary | undefined,
-  settings: Settings,
-  entries: ReturnType<typeof useUsage>["entries"],
-  now: number,
-) {
-  const takenAt = entries.find(({ provider }) => provider.id === view.provider.id)?.snapshot.reading?.takenAt;
-  const topModel = summary?.models[0];
-  return (
-    <List.Item.Detail.Metadata>
-      {takenAt ? <List.Item.Detail.Metadata.Label title="Updated" text={formatAge(takenAt, now)} /> : null}
-      {view.status ? <List.Item.Detail.Metadata.Label title="Status" text={view.status} /> : null}
-      {summary ? <List.Item.Detail.Metadata.Separator /> : null}
-      {summary ? (
-        <TokenLabels
-          total={summary.total}
-          cost={settings.showCost}
-          types={settings.showTypes}
-          cacheRate={settings.showCacheRate}
-        />
-      ) : null}
-      {topModel ? <List.Item.Detail.Metadata.Label title="Top model" text={topModel.name} /> : null}
-    </List.Item.Detail.Metadata>
-  );
+  return [heading, chartMarkdown(days, [group], settings.chart, theme), totals, topModel];
 }
 
 function capitalize(text: string): string {

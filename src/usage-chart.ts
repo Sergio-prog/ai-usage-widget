@@ -40,11 +40,16 @@ export function chartMarkdown(
           color,
           values: totals.map((total) => (metric === "cost" ? total.cost : total.total)),
         }));
-  const format = metric === "cost" ? formatCost : formatTokens;
-  const chart = dayChart(days.map(shortDay), series, format, theme);
+  const format = metric === "cost" ? (value: number) => formatCost(value).replace(/\.00$/, "") : formatTokens;
+  const labels = days.length > 10 ? days.map(dayOfMonth) : days.map(shortDay);
+  const chart = dayChart(labels, series, format, theme);
   return [markdownImage(chart, "Usage by day"), `_${CAPTIONS[metric]}_`].join("\n\n");
 }
 
 export function shortDay(day: string): string {
   return new Date(`${day}T12:00:00`).toLocaleDateString("en-GB", { day: "numeric", month: "short" });
+}
+
+function dayOfMonth(day: string): string {
+  return String(Number(day.slice(8, 10)));
 }

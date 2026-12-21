@@ -4,7 +4,7 @@ import { useMemo, useState } from "react";
 import type { Theme } from "./charts";
 import { formatPercent } from "./format";
 import { openReport } from "./open-report";
-import { TokenLabels } from "./token-details";
+import { tokenMarkdown } from "./token-details";
 import { addCounts, formatTokens, NO_TOKENS } from "./tokens/counts";
 import type { TokenSource } from "./tokens/ledger";
 import { describeCost } from "./tokens/prices";
@@ -107,25 +107,16 @@ export default function TokenUsageCommand() {
         <List.Item.Detail
           markdown={[
             `## ${row.title}`,
+            `### ${periodTitle}`,
             period === "today"
               ? "_Pick 7 or 30 days to see a chart._"
               : chartMarkdown(days, row.groups, metric, theme),
-          ].join("\n\n")}
-          metadata={
-            <List.Item.Detail.Metadata>
-              <List.Item.Detail.Metadata.Label title="Period" text={periodTitle} />
-              <TokenLabels total={row.total} />
-              {row.share ? (
-                <List.Item.Detail.Metadata.Label
-                  title={`Share of ${row.share.of}`}
-                  text={formatPercent(row.share.percent)}
-                />
-              ) : null}
-              {row.topModel ? (
-                <List.Item.Detail.Metadata.Label title="Top model" text={row.topModel} />
-              ) : null}
-            </List.Item.Detail.Metadata>
-          }
+            tokenMarkdown(row.total),
+            row.share ? `${formatPercent(row.share.percent)} of ${row.share.of}'s tokens` : "",
+            row.topModel ? `Top model: ${row.topModel}` : "",
+          ]
+            .filter(Boolean)
+            .join("\n\n")}
         />
       }
       actions={
