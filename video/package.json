@@ -1,0 +1,19 @@
+{
+  "name": "ai-usage-launch-video",
+  "private": true,
+  "scripts": {
+    "still": "remotion still src/index.ts Launch",
+    "render": "remotion render src/index.ts Launch out/launch.mp4"
+  },
+  "dependencies": {
+    "@remotion/cli": "4",
+    "@remotion/layout-utils": "4",
+    "react": "19",
+    "react-dom": "19",
+    "remotion": "4"
+  },
+  "devDependencies": {
+    "@types/react": "^19.3.4",
+    "typescript": "^7.1.2"
+  }
+}
