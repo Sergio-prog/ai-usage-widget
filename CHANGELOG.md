@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.4.1 - 2026-12-21
+
+- Show the time until reset without `~`, as `6d 20h` when it fits and `6d` when not.
+- Put everything in the AI Usage and Token Usage detail panes in one scrolling view.
+- Draw gridlines at round values, label every day and thin the limit bars.
+- Replace the overview with one built from the extension's own output, and add the interactive chart.
+
 ## 0.4.0 - 2026-12-21
 
 - Add Antigravity (Gemini), read with `agy usage --json`.

@@ -5,9 +5,9 @@
 
 Raycast widgets and a menu bar item that show how much of your Codex, Claude, Copilot, Antigravity and OpenCode Go subscriptions you have used, when the limits reset, and how many tokens you spend each day.
 
-![Rings, activity rings, provider tiles, the token chart and the menu bar](docs/overview.png)
+![Rings, compact and activity rings widgets, the AI Usage command and the menu bar](docs/overview.png)
 
-<sub>Illustration with sample data.</sub>
+<sub>Sample data. The rings, bars, charts and text are the extension's own output; the Raycast windows around them are drawn.</sub>
 
 - The most consumed subscription comes first, with its 5-hour and weekly limits and the time until each resets.
 - Each limit can show a pace, worked out the way CodexBar does: how far you are from an even spend and whether the limit lasts until it resets.
@@ -32,9 +32,13 @@ Stop it with Control-C once the build finishes. In Raycast, run **Manage Widgets
 
 Hover a limit for its exact reset time and pace. **Configure Widget** (⌘,) changes that widget's style and limits; **Providers and Colors** (⌘⇧,) opens the extension settings. Other actions refresh, open the provider's usage page or open the **AI Usage** command.
 
-**AI Usage** shows every limit as a bar with a pace marker, and under it a chart of that provider's daily cost or tokens with input, output, cache and cache hit rate.
+**AI Usage** shows every limit as a bar with a pace marker, then a chart of that provider's daily cost or tokens and its input, output, cache and cache hit rate, all in one scrolling pane.
 
-**Token Usage** charts tokens by provider and model for today, 7 or 30 days, with what they would cost at API prices. Enter opens an interactive chart in your browser: a local HTML file with hover values, provider and token type toggles, and a model table. Both commands count what Claude Code and Codex log on this Mac, so use on claude.ai or chatgpt.com isn't included.
+**Token Usage** charts tokens by provider and model for today, 7 or 30 days, with what they would cost at API prices. Enter opens an interactive chart in your browser: a local HTML file with hover values, provider and token type toggles, and a model table.
+
+![The interactive chart](docs/chart.png)
+
+Both commands count what Claude Code and Codex log on this Mac, so use on claude.ai or chatgpt.com isn't included.
 
 A per-model limit, such as Claude's weekly Fable limit, joins the widget at 75% used.
 
@@ -44,7 +48,7 @@ A per-model limit, such as Claude's weekly Fable limit, joins the widget at 75% 
 | --- | --- |
 | Style | Rings, Dials, Activity Rings, Bars, List, Provider Tiles, Compact |
 | Limits | 5-hour and weekly, 5-hour only, weekly only, or only the fullest one |
-| Under Each Limit | Time until reset (`wk ~6d`), pace (`wk lasts`, `5h out ~2h`) or nothing |
+| Under Each Limit | Time until reset (`wk 6d 20h`, shortened to `wk 6d` when it wouldn't fit), pace (`wk lasts`, `5h out ~2h`) or nothing |
 | Auto-Scroll | Off, or move the next limit into view every 5, 10 or 30 seconds |
 | Colors | Usage level (green, orange at 75%, red at 90%), provider, an accent color or monochrome. All but usage level still turn red at 90% |
 | Percentages | Used or left |
@@ -59,7 +63,7 @@ A per-model limit, such as Claude's weekly Fable limit, joins the widget at 75% 
 
 Style, Limits, Under Each Limit, Auto-Scroll and Count cache reads are in each widget's settings, Menu Bar Text and Provider in the menu bar command's, Chart in the AI Usage command's, the rest in the extension's.
 
-Rings and dials show two limits on a third-width card and four from two-thirds width. Narrower cards page through the rest.
+Rings and dials show two limits on a third-width card and four from two-thirds width. Narrower cards page through the rest. Activity Rings stacks its rings only from two-thirds width; a third-width card shows one ring at a time.
 
 ## Providers and privacy
 
