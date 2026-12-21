@@ -1,27 +1,27 @@
-import { Cache } from "@raycast/api";
 import { useEffect, useState } from "react";
+import { pickJson } from "../pick-json";
 import { getJson } from "../providers/http";
+import { readState, writeState } from "../state";
 import { needsPrices, pickPrices, type PriceList, type SavedPrices } from "./prices";
 
 const PRICES_URL =
   "https://raw.githubusercontent.com/BerriAI/litellm/main/model_prices_and_context_window.json";
-const cache = new Cache({ namespace: "prices-v1" });
 
 export function usePrices(models: string[], download: boolean): PriceList {
-  const [saved, setSaved] = useState(loadPrices);
+  const [saved, setSaved] = useState(() => readState<SavedPrices>("prices"));
   const key = [...models].sort().join(",");
 
   useEffect(() => {
-    const latest = loadPrices();
+    const latest = readState<SavedPrices>("prices");
     const triedAt = Date.now();
     if (!download || !needsPrices(latest, models, triedAt)) return;
-    if (latest) cache.set("prices", JSON.stringify({ ...latest, triedAt }));
+    if (latest) writeState("prices", { ...latest, triedAt });
     const controller = new AbortController();
-    getJson(PRICES_URL, {}, controller.signal)
+    getJson(PRICES_URL, {}, controller.signal, (body) => pickJson(body, models))
       .then((payload) => {
         const prices = { ...latest?.prices, ...pickPrices(payload, models) };
         const next: SavedPrices = { fetchedAt: triedAt, triedAt, prices };
-        cache.set("prices", JSON.stringify(next));
+        writeState("prices", next);
         setSaved(next);
       })
       .catch(() => undefined);
@@ -29,12 +29,4 @@ export function usePrices(models: string[], download: boolean): PriceList {
   }, [key, download]);
 
   return saved?.prices ?? {};
-}
-
-function loadPrices(): SavedPrices | undefined {
-  try {
-    return JSON.parse(cache.get("prices") ?? "") as SavedPrices;
-  } catch {
-    return undefined;
-  }
 }

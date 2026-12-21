@@ -86,7 +86,7 @@ The providers don't document these endpoints and can change them.
 
 ## How it stays light
 
-Limits are checked and logs rescanned once per refresh interval, 10 minutes by default, and all commands and widgets share the results. The menu bar wakes every 10 minutes and exits at once when nothing is due. Widgets run only while they are on screen. A reading is marked old after three missed refreshes, and at least 20 minutes. Errors back off from the interval to an hour, and `Retry-After` is respected even for a manual refresh.
+Limits are checked and logs rescanned once per refresh interval, 10 minutes by default, and all commands and widgets share the results. The menu bar wakes every 10 minutes and exits at once when nothing is due. While Claude Code and Codex write no logs, it asks their providers only every 30 minutes, so use on the web or another device can show up that much later; opening the menu, a widget or a command checks at the normal interval. Widgets run only while they are on screen. A reading is marked old after three missed refreshes, and at least 45 minutes. Errors back off from the interval to an hour, and `Retry-After` is respected even for a manual refresh.
 
 It reads providers directly rather than through the CodexBar CLI, which starts a whole Claude Code session to get Claude's limits. Measured on 14 December 2026 with CodexBar 0.60.3:
 
@@ -101,7 +101,14 @@ These are single runs. Its other Claude sources weren't measured because they ca
 
 Token counts are read incrementally. The first scan of 1.5 GB of logs took 4 s, 1.4 s of CPU and 93 MB of memory; later scans read only the new lines and take about 15 ms. Messages that appear in several logs are counted once. The index keeps 31 days and is about 1 MB, rewritten only when a log changed. Folders that haven't changed aren't listed again, and when no log changed the index isn't opened at all. Between scans the commands read a summary of about 10 KB.
 
-Raycast starts a new worker for every background run, which costs about 60 ms of CPU before any extension code runs. A menu bar refresh takes about 95 ms in total, against 165 ms in 0.4.1.
+Raycast starts a new worker for every background run, so even an empty command costs 45 to 65 ms of CPU. Median CPU per menu bar run and peak JavaScript memory, measured on 21 December 2026 with a month of logs and a local stand-in for the providers:
+
+| Run | 0.4.1 | Now |
+| --- | --- | --- |
+| Nothing new | 172 ms, 19 MB | 51 ms, 11 MB |
+| Limits checked | 178 ms, 19 MB | 90 ms, 13 MB |
+| Limits checked and new logs read | 178 ms | 122 ms |
+| Price list downloaded | 43 MB | 21 MB |
 
 ## Contributing
 

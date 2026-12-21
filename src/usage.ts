@@ -32,7 +32,7 @@ export type Snapshot = {
 export type Severity = "normal" | "warning" | "critical";
 
 export const MINUTE = 60_000;
-export const STALE_AFTER = 20 * MINUTE;
+export const STALE_AFTER = 45 * MINUTE;
 
 const STALE_AFTER_REFRESHES = 3;
 

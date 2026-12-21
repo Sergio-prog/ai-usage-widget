@@ -2,6 +2,7 @@ import type { Provider, ReadOptions } from "./providers";
 import { MINUTE, UsageError, type Problem, type Reading, type Snapshot } from "./usage";
 
 export const DEFAULT_INTERVAL = 10 * MINUTE;
+export const QUIET_INTERVAL = 30 * MINUTE;
 
 const MAX_BACKOFF = 60 * MINUTE;
 const BACKGROUND_DRIFT = MINUTE;
@@ -13,6 +14,15 @@ export function refreshInterval({ refreshInterval }: Preferences): number {
 
 export function nextRefresh(lastRefresh: number, interval: number): number {
   return lastRefresh + interval - BACKGROUND_DRIFT;
+}
+
+export function quietInterval(
+  snapshot: Snapshot | undefined,
+  activeAt: number | undefined,
+  interval: number,
+): number {
+  const isQuiet = snapshot !== undefined && activeAt !== undefined && activeAt < snapshot.checkedAt;
+  return isQuiet ? Math.max(interval, QUIET_INTERVAL) : interval;
 }
 
 export function dueAt(snapshot: Snapshot | undefined, interval: number): number {

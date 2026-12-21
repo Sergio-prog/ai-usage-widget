@@ -1,3 +1,4 @@
+import { Readable } from "node:stream";
 import { gzipSync } from "node:zlib";
 import { describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
@@ -6,7 +7,7 @@ import { parseAntigravityUsage } from "../src/providers/antigravity";
 import { parseClaudeUsage, parseSavedUsage } from "../src/providers/claude";
 import { parseCodexUsage, tokenExpiry } from "../src/providers/codex";
 import { parseCopilotUsage, parseGitHubHosts } from "../src/providers/copilot";
-import { decodeBody, parseAnswer, parseRetryAfter } from "../src/providers/http";
+import { checkStatus, parseRetryAfter, readAnswer } from "../src/providers/http";
 import { parseOpenCodeGoUsage } from "../src/providers/opencode-go";
 import type { UsageError } from "../src/usage";
 import claudeUsage from "./fixtures/claude-usage.json";
@@ -162,15 +163,15 @@ test("Retry-After accepts seconds and dates", () => {
 });
 
 test("turns HTTP answers into known problems", () => {
-  const kindOf = (status: number, body = "") => {
+  const kindOf = (status: number) => {
     try {
-      parseAnswer({ status, body, retryAfter: "60" }, NOW);
+      checkStatus(status, "60", NOW);
       return "ok";
     } catch (error) {
       return (error as UsageError).kind;
     }
   };
-  expect(parseAnswer({ status: 200, body: '{"a":1}' }, NOW)).toEqual({ a: 1 });
+  expect(kindOf(200)).toBe("ok");
   expect([401, 403, 429, 302, 500].map((status) => kindOf(status))).toEqual([
     "rejected",
     "rejected",
@@ -178,11 +179,15 @@ test("turns HTTP answers into known problems", () => {
     "failed",
     "failed",
   ]);
-  expect(kindOf(200, "<html>")).toBe("failed");
 });
 
-test("reads plain and compressed answers", async () => {
+test("reads plain and compressed answers and rejects broken ones", async () => {
   const body = Buffer.from('{"plan":"ж"}');
-  expect(await decodeBody(body, undefined)).toBe('{"plan":"ж"}');
-  expect(await decodeBody(gzipSync(body), "gzip")).toBe('{"plan":"ж"}');
+  const bytes = [...body].map((byte) => Buffer.from([byte]));
+  expect(await readAnswer(Readable.from(bytes), undefined)).toEqual({ plan: "ж" });
+  expect(await readAnswer(Readable.from([gzipSync(body)]), "gzip")).toEqual({ plan: "ж" });
+  const kindOf = (chunk: string, encoding?: string) =>
+    readAnswer(Readable.from([Buffer.from(chunk)]), encoding).catch((error: UsageError) => error.kind);
+  expect(await kindOf("<html>")).toBe("failed");
+  expect(await kindOf("not gzip", "gzip")).toBe("offline");
 });

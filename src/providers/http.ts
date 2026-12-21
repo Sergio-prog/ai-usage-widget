@@ -1,23 +1,30 @@
-import { get } from "node:https";
 import type { IncomingMessage } from "node:http";
-import { promisify } from "node:util";
-import { gunzip } from "node:zlib";
+import { get } from "node:https";
+import { pipeline, type Readable } from "node:stream";
+import { createGunzip } from "node:zlib";
 import { UsageError } from "../usage";
 
 const TIMEOUT = 10_000;
 const USER_AGENT = "raycast-ai-usage";
 
-type Answer = { status: number; body: string; retryAfter?: string };
+type Body = AsyncIterable<string>;
 
 export async function getJson(
   url: string,
   headers: Record<string, string>,
   signal: AbortSignal,
+  parse: (body: Body) => Promise<unknown> = parseWhole,
 ): Promise<unknown> {
-  return parseAnswer(await request(url, headers, signal), Date.now());
+  const response = await send(url, headers, signal);
+  try {
+    checkStatus(response.statusCode ?? 0, response.headers["retry-after"], Date.now());
+    return await readAnswer(response, response.headers["content-encoding"], parse);
+  } finally {
+    response.destroy();
+  }
 }
 
-export function parseAnswer({ status, body, retryAfter }: Answer, now: number): unknown {
+export function checkStatus(status: number, retryAfter: string | undefined, now: number): void {
   if (status === 401 || status === 403) {
     throw new UsageError("rejected", "The provider rejected the saved sign-in. Sign in again");
   }
@@ -26,10 +33,21 @@ export function parseAnswer({ status, body, retryAfter }: Answer, now: number): 
     throw new UsageError("rateLimited", "The provider is rate limiting usage checks", { retryAt });
   }
   if (status !== 200) throw new UsageError("failed", `The provider answered with HTTP ${status}`);
+}
+
+export async function readAnswer(
+  response: Readable,
+  encoding: string | undefined,
+  parse: (body: Body) => Promise<unknown> = parseWhole,
+): Promise<unknown> {
+  const body = encoding === "gzip" ? pipeline(response, createGunzip(), () => undefined) : response;
+  body.setEncoding("utf8");
   try {
-    return JSON.parse(body);
-  } catch {
-    throw new UsageError("failed", "The provider sent an unreadable answer");
+    return await parse(body);
+  } catch (error) {
+    if (error instanceof SyntaxError)
+      throw new UsageError("failed", "The provider sent an unreadable answer");
+    throw offline();
   }
 }
 
@@ -41,33 +59,23 @@ export function parseRetryAfter(value: string | undefined, now: number): number 
   return Number.isNaN(date) ? undefined : date;
 }
 
-async function request(url: string, headers: Record<string, string>, signal: AbortSignal): Promise<Answer> {
-  try {
-    const response = await send(url, {
-      agent: false as const,
-      headers: {
-        Accept: "application/json",
-        "Accept-Encoding": "gzip",
-        "User-Agent": USER_AGENT,
-        ...headers,
-      },
-      signal: AbortSignal.any([signal, AbortSignal.timeout(TIMEOUT)]),
-    });
-    const chunks: Buffer[] = [];
-    for await (const chunk of response) chunks.push(chunk);
-    const body = await decodeBody(Buffer.concat(chunks), response.headers["content-encoding"]);
-    return { status: response.statusCode ?? 0, body, retryAfter: response.headers["retry-after"] };
-  } catch {
-    throw new UsageError("offline", "Couldn't reach the provider");
-  }
+async function parseWhole(body: Body): Promise<unknown> {
+  let text = "";
+  for await (const chunk of body) text += chunk;
+  return JSON.parse(text);
 }
 
-export async function decodeBody(body: Buffer, encoding: string | undefined): Promise<string> {
-  return (encoding === "gzip" ? await promisify(gunzip)(body) : body).toString("utf8");
-}
-
-function send(url: string, options: Parameters<typeof get>[1]): Promise<IncomingMessage> {
+function send(url: string, headers: Record<string, string>, signal: AbortSignal): Promise<IncomingMessage> {
+  const options = {
+    agent: false as const,
+    headers: { Accept: "application/json", "Accept-Encoding": "gzip", "User-Agent": USER_AGENT, ...headers },
+    signal: AbortSignal.any([signal, AbortSignal.timeout(TIMEOUT)]),
+  };
   return new Promise((resolve, reject) => {
-    get(url, options, resolve).on("error", reject);
+    get(url, options, resolve).on("error", () => reject(offline()));
   });
+}
+
+function offline(): UsageError {
+  return new UsageError("offline", "Couldn't reach the provider");
 }

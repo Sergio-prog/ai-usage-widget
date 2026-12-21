@@ -179,6 +179,7 @@ test("finds new, nested and removed logs while reusing unchanged folders", () =>
   const grown = find(first.folders);
   expect(grown.folders).toBe(first.folders);
   expect(grown.fingerprint).not.toBe(first.fingerprint);
+  expect(grown.activeAt.claude).toBeGreaterThanOrEqual(first.activeAt.claude!);
 
   const added = join(directory, "new", "deep", "b.jsonl");
   write(added, ["{}"]);
@@ -186,9 +187,14 @@ test("finds new, nested and removed logs while reusing unchanged folders", () =>
   expect(second.paths).toEqual([added, old]);
   expect(second.folders[join(directory, "old")]).toBe(first.folders[join(directory, "old")]!);
 
+  const before = second.activeAt.claude!;
   rmSync(join(directory, "old"), { recursive: true });
+  expect(find(second.folders).activeAt.claude).toBeGreaterThan(before);
   expect(find(second.folders).paths).toEqual([added]);
-  expect(findLogs([{ source: "codex", directory: join(root, "missing") }], {}, 0).logs).toEqual([]);
+  expect(findLogs([{ source: "codex", directory: join(root, "missing") }], {}, 0)).toMatchObject({
+    logs: [],
+    activeAt: {},
+  });
 });
 
 test("asks for another read when a log couldn't be read", async () => {
